@@ -1,0 +1,116 @@
+README.md
+  h_f876d4e77222e2 1-34
+agents/audit/card.py
+  h_f876d4e77222e2 1-3
+agents/audit/instructions.md
+  h_f876d4e77222e2 1-5
+agents/audit/knowledge/notes.md
+  h_f876d4e77222e2 1-4
+agents/audit/main.py
+  h_f876d4e77222e2 1-6
+agents/audit/tools.py
+  h_f876d4e77222e2 1-3
+agents/coverage/card.py
+  h_f876d4e77222e2 1-3
+agents/coverage/instructions.md
+  h_f876d4e77222e2 1-5
+agents/coverage/knowledge/notes.md
+  h_f876d4e77222e2 1-4
+agents/coverage/main.py
+  h_f876d4e77222e2 1-6
+agents/coverage/tools.py
+  h_f876d4e77222e2 1-3
+agents/critic/card.py
+  h_f876d4e77222e2 1-3
+agents/critic/instructions.md
+  h_f876d4e77222e2 1-5
+agents/critic/knowledge/notes.md
+  h_f876d4e77222e2 1-3
+agents/critic/main.py
+  h_f876d4e77222e2 1-6
+agents/critic/tools.py
+  h_f876d4e77222e2 1-3
+agents/evidence/card.py
+  h_f876d4e77222e2 1-3
+agents/evidence/instructions.md
+  h_f876d4e77222e2 1-5
+agents/evidence/knowledge/notes.md
+  h_f876d4e77222e2 1-4
+agents/evidence/main.py
+  h_f876d4e77222e2 1-6
+agents/evidence/tools.py
+  h_f876d4e77222e2 1-3
+agents/learning/card.py
+  h_f876d4e77222e2 1-3
+agents/learning/instructions.md
+  h_f876d4e77222e2 1-5
+agents/learning/knowledge/notes.md
+  h_f876d4e77222e2 1-3
+agents/learning/main.py
+  h_f876d4e77222e2 1-6
+agents/learning/tools.py
+  h_f876d4e77222e2 1-3
+agents/resolution/card.py
+  h_f876d4e77222e2 1-3
+agents/resolution/instructions.md
+  h_f876d4e77222e2 1-5
+agents/resolution/knowledge/notes.md
+  h_f876d4e77222e2 1-4
+agents/resolution/main.py
+  h_f876d4e77222e2 1-6
+agents/resolution/tools.py
+  h_f876d4e77222e2 1-3
+agents/validator/card.py
+  h_f876d4e77222e2 1-3
+agents/validator/instructions.md
+  h_f876d4e77222e2 1-5
+agents/validator/knowledge/notes.md
+  h_f876d4e77222e2 1-3
+agents/validator/main.py
+  h_f876d4e77222e2 1-6
+agents/validator/tools.py
+  h_f876d4e77222e2 1-3
+common/config.py
+  h_f876d4e77222e2 1-44
+common/envelope.py
+  h_f876d4e77222e2 1-117
+common/fixtures.py
+  h_f876d4e77222e2 1-90
+common/investigation.py
+  h_f876d4e77222e2 1-288
+common/provider.py
+  h_f876d4e77222e2 1-141
+common/runtime.py
+  h_f876d4e77222e2 1-222
+common/server.py
+  h_f876d4e77222e2 1-342
+common/store.py
+  h_f876d4e77222e2 1-136
+common/tools.py
+  h_f876d4e77222e2 1-86
+common/wire.py
+  h_f876d4e77222e2 1-43
+docs/w2-integration.md
+  h_f876d4e77222e2 1-34
+requirements.txt
+  h_f876d4e77222e2 1-6
+router/dispatch.py
+  h_f876d4e77222e2 1-12
+scripts/hero.py
+  h_f876d4e77222e2 1-25
+scripts/mesh.py
+  h_f876d4e77222e2 1-31
+tests/test_mesh.py
+  h_f876d4e77222e2 1-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "47448ab97557fde3059b45969b738cbecf5eb42c",
+  "prompts": {},
+  "humans": {
+    "h_f876d4e77222e2": {
+      "author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
