@@ -1,0 +1,90 @@
+
+This represents one synthetic insurance claim containing one billed service.
+In this example, the lab billed $150, the fixture's contracted rate was $100,
+and the payer paid $100.
+
+CLAIM FIELDS
+
+id: "CLM-42-00000"
+Unique claim identifier. CLM means claim, 42 is the generator's seed, and
+00000 is its sequence number. This format is our implementation choice.
+
+lines: [...]
+A list of individual billed services. A claim can contain several lines;
+this example contains only one.
+
+payer_id: "PAY-01"
+Identifier for the fictional insurer responsible for this claim.
+
+patient_id: "SYN-42-00000"
+Identifier for the synthetic patient. It is not a real patient identifier.
+
+submitted_at: "2026-03-23T00:00:00Z"
+The simulated submission timestamp: March 23, 2026, at midnight UTC.
+T separates the date and time; Z means UTC.
+
+FIELDS INSIDE EACH CLAIM LINE
+
+id: "LINE-42-00000-1"
+Unique identifier for this particular claim line. The final 1 identifies
+its first line.
+
+cpt: "80053"
+The procedure code identifying the billed test or service. The generator
+uses this as an example lab procedure code.
+
+carc: null
+No claim adjustment reason code is recorded in this fixture. Such codes
+help explain payment adjustments or denials.
+
+paid: "100.00"
+The payer paid $100 toward this line.
+
+units: 1
+One billed unit of the service.
+
+charge: "150.00"
+The amount the lab billed: $150. This is not necessarily the amount the
+payer owes under its contract.
+
+contract_rate: "100.00"
+The fixture's contracted rate per unit: $100. Eventually this should come
+from the appropriate payer contract record.
+
+authorization_ref: null
+No supporting authorization reference is included. This alone does not
+establish whether authorization was required or obtained.
+
+distinct_specimen_ref: null
+No reference to evidence of a distinct specimen/sample is included. Such
+evidence may matter when investigating some bundling issues.
+
+patient_responsibility: "0"
+The fixture assigns $0 of the payment responsibility to the patient.
+
+additional_diagnosis_ref: null
+No reference to an additional documented diagnosis is included. Such
+evidence may matter when investigating a medical-necessity denial.
+
+WHY THIS EXAMPLE IS NOT FLAGGED AS UNDERPAID
+
+Using the current fixture calculation:
+
+Expected payer payment
+  = contract rate x units - patient responsibility
+  = $100 x 1 - $0
+  = $100
+
+Actual payment = $100
+Difference = $0
+
+The difference between the $150 charge and $100 payment is not automatically
+an underpayment. The comparison uses the contracted amount.
+
+JSON DETAILS
+
+null means no value was supplied. It does not mean 0 or automatically mean
+"not required."
+
+Money appears in quotes, such as "100.00", because the API serializes decimal
+amounts as strings to preserve their exact decimal representation.

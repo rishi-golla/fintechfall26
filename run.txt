@@ -1,5 +1,33 @@
 cd fintechfall26
 
 docker compose up --build -d
+docker compose exec backend alembic upgrade head
+
+docker compose exec backend python scripts/demo.py --count 500
+
+http://localhost:8000/docs
+
+try:
+   GET /claims?limit=10
+   GET /claims/CLM-42-00005
+   GET /cases/CASE-42-00005
+   GET /metrics/overview
+
+   Claim 00005 has an authorization denial; R-01 and R-05 should appear.
+   Dollars at risk are counted once per line even when several rules match.
+
+
+   Tests:
+   docker compose exec backend pytest -q -p no:cacheprovider
+   docker compose exec backend ruff check --no-cache .
+   Integration smoke check adds synthetic records; use a disposable dev stack:
+   docker compose exec backend python scripts/check_pipeline.py
+
+6. Individual pipeline commands (optional):
+   docker compose exec backend python -m sim.main --count 500 --seed 42
+   docker compose exec backend python -m ingest.worker --once
+   docker compose exec backend python -m router.main
+   Omit --once for continuous intake/screening. Use ONE worker per consumer group.
 
 docker compose down
+Do not use down -v unless erasing this stack data
