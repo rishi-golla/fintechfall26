@@ -31,5 +31,14 @@ class LiveIntake(unittest.TestCase):
             self.assertEqual(hero["risk_cents"],545812)
             routes = execute(db,"SELECT count(*) AS n FROM cf_route").fetchone()["n"]
             self.assertEqual(routes,execute(db,"SELECT count(*) AS n FROM cf_case").fetchone()["n"])
+        from fastapi.testclient import TestClient
+        from app.claims.api import demo_app
+        page = TestClient(demo_app(postgres_db)).get("/cases", params={
+            "payer": "golden-state", "carc": "197", "cpt": "81479",
+            "reason": "R-05", "routing": "queued", "due_by": "2027-01-01",
+            "min_cents": 500000, "sort": "risk",
+        })
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual([item["case_id"] for item in page.json()["items"]], ["CASE-0042"])
         self.assertEqual(client.xlen(DEAD),1)
         self.assertEqual(client.xpending(RAW,"ingest")["pending"],0)

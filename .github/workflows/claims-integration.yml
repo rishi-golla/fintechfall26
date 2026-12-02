@@ -35,21 +35,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install . httpx
-      - run: python -m unittest discover -s tests
+      - run: python -m pip install . -r requirements.txt pytest
+      - run: python -m pytest -q tests
       - run: python -m app.claims.walkthrough
-      - uses: actions/checkout@v4
-        with:
-          ref: 4f9a2f1b382295a7c586e60bd03c63a1a20933d0
-          path: team-mesh
       - name: Verify Person 2 mesh handoff
         env:
           CLAIMFORGE_MODE: fixture
           CLAIMFORGE_MESH_TEST: '1'
           CLAIMFORGE_STATE_DIR: ${{ runner.temp }}/claimforge-mesh
         run: |
-          python -m pip install -r team-mesh/requirements.txt
-          export PYTHONPATH="$PWD/team-mesh:$PWD"
           python -m scripts.mesh &
           mesh_pid=$!
           trap 'kill -INT "$mesh_pid" 2>/dev/null || true' EXIT
