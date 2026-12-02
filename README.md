@@ -1,7 +1,5 @@
 # ClaimForge
 
-Person 2 owns the investigation mesh described in [the PRD](docs/PRD.md).
-
 ## Run the fixture mesh
 
 Use Python 3.12. The seven processes listen on ports 9101–9107. They serve A2A 1.0 Agent Cards and JSON-RPC `SendMessage` and `GetTask`.
