@@ -1,0 +1,21 @@
+common/investigation.py
+  s_3632f285cc9417::t_b4d28cfe952828 190-194
+tests/test_outbox_to_mesh.py
+  s_3632f285cc9417::t_90ff0a713aeb64 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b5ef766aacaabb09d88db1e56175202cf9e1bd0",
+  "prompts": {},
+  "sessions": {
+    "s_3632f285cc9417": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_3632f285cc9417",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
