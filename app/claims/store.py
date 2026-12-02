@@ -44,6 +44,7 @@ def session(factory):
 
 
 def initialize(db):
+    from .review import setup_review
     for statement in (
         """CREATE TABLE IF NOT EXISTS cf_claim (
         claim_id TEXT PRIMARY KEY, payer TEXT NOT NULL, digest TEXT NOT NULL,
@@ -63,6 +64,7 @@ def initialize(db):
         "CREATE INDEX IF NOT EXISTS cf_flagged ON cf_claim(flagged, claim_id)",
     ):
         execute(db, statement)
+    setup_review(db)
 
 
 def ingest(db, claim):

@@ -4,7 +4,10 @@ from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 
 from .store import execute, session
 
+from .review import router as review_router
+
 router = APIRouter()
+router.include_router(review_router)
 
 
 @router.get("/claims")
