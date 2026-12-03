@@ -187,9 +187,11 @@ SPECIALISTS = {
     "coverage": "check_authorization", "audit": "recalculate_reimbursement", "evidence": "gather_evidence"
 }
 REASONS = {
-    "coverage": {"coverage", "eligibility", "missing_auth", "authorization", "medical_necessity", "197", "27", "22", "50"},
-    "audit": {"audit", "underpayment", "overpayment", "duplicates", "coding_edit", "bundling", "18", "97"},
-    "evidence": {"evidence", "documentation", "timely_filing", "29"},
+    "coverage": {"coverage", "eligibility", "missing_auth", "authorization", "medical_necessity", "197", "27", "22", "50",
+                 "r-05", "r-06", "r-09"},
+    "audit": {"audit", "underpayment", "overpayment", "duplicates", "coding_edit", "bundling", "18", "97",
+              "r-02", "r-04", "r-07"},
+    "evidence": {"evidence", "documentation", "timely_filing", "29", "r-05", "r-06", "r-08"},
 }
 
 
