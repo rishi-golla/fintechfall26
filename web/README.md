@@ -10,7 +10,7 @@ npm run build
 python tests/services.py
 ```
 
-Open http://127.0.0.1:3000. The launcher serves the production Next.js build
+Open http://127.0.0.1:3000 for the product landing page and choose **Open workspace** to enter the claims platform at `/platform`. The launcher serves the production Next.js build
 and an isolated Claims API on loopback, loads 50,000 synthetic claims,
 and generates fresh analyst and manager credentials. Stop the process to
 discard its temporary database and start a clean run.

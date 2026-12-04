@@ -38,7 +38,7 @@ export function Workspace({initialView}:{initialView:string[]}){
   return <QueryClientProvider client={client}><Shell initialView={initialView}/></QueryClientProvider>;
 }
 
-const primary = [["/","Overview",LayoutDashboard],["/claims","Claims queue",ClipboardList],["/review","Review inbox",ShieldCheck],["/audit","Audit trail",ScrollText]] as const;
+const primary = [["/platform","Overview",LayoutDashboard],["/claims","Claims queue",ClipboardList],["/review","Review inbox",ShieldCheck],["/audit","Audit trail",ScrollText]] as const;
 const secondary = [["/agents","Agents",Bot],["/learning","Learning",Sparkles],["/scoreboard","Scoreboard",Activity],["/demo","Demo console",FlaskConical]] as const;
 
 function Shell({initialView}:{initialView:string[]}){
@@ -59,7 +59,7 @@ function Shell({initialView}:{initialView:string[]}){
     <Link key={url} href={url} aria-current={active===url?"page":undefined}><Icon size={17}/>{label}</Link>);
   return <div className="shell">
     <aside className="sidebar">
-      <Link href="/" className="brand"><span className="logomark"><Activity size={20}/></span>ClaimForge</Link>
+      <Link href="/" className="brand" aria-label="ClaimForge landing page"><span className="logomark"><Activity size={20}/></span>ClaimForge</Link>
       <div className="org"><span className="org-mark">B</span><span>Bayview Diagnostics<small>Lab operations</small></span></div>
       <nav aria-label="Workspace navigation"><p>Workspace</p>{nav(primary)}<p>Platform</p>{nav(secondary)}</nav>
       <div className="side-foot"><Database size={16}/> Synthetic workspace</div>
@@ -70,7 +70,7 @@ function Shell({initialView}:{initialView:string[]}){
         <label className="role"><span>Demo role</span><select aria-label="Demo role" value={role} onChange={e=>setRole(e.target.value as Role)}><option value="analyst">Analyst</option><option value="manager">Manager</option></select><ChevronDown size={13}/></label></div>
       </header>
       <main>
-        {!view && <Overview/>}
+        {view==="platform" && <Overview/>}
         {view==="claims" && <Queue/>}
         {view==="cases" && id && <CaseView key={id} id={id} tab={tab} role={role}/>}
         {view==="review" && <><Heading title="Review inbox" description="Approve, reject, or return the proposed appeal with a note."/><ReviewCard role={role}/></>}
@@ -79,7 +79,7 @@ function Shell({initialView}:{initialView:string[]}){
         {view==="scoreboard" && <><Heading title="Scoreboard" description="Screening and recovery totals from the active database."/><Metrics/></>}
         {view==="agents" && <><Heading title="Agents" description="Inspect the investigation handoff for the demo case."/><Trace id="CASE-0042"/></>}
         {view==="learning" && <><Heading title="Learning" description="Scoped lessons and instruction revisions."/><Panel><p>Learning history is unavailable in this workspace. It requires the learning API and benchmark store.</p></Panel></>}
-        {!(!view||["claims","review","audit","demo","scoreboard","agents","learning"].includes(view)||(view==="cases"&&id)) && <Heading title="Page unavailable" description="Open the claims queue to return to the workspace."/>}
+        {!(["platform","claims","review","audit","demo","scoreboard","agents","learning"].includes(view)||(view==="cases"&&id)) && <Heading title="Page unavailable" description="Open the claims queue to return to the workspace."/>}
       </main>
     </div>
   </div>;
@@ -102,9 +102,12 @@ function Metrics(){
 }
 function Overview(){
   return <>
-    <section className="hero"><div className="hero-content"><small>Revenue recovery</small><h1>Find what your lab<br/>is owed.</h1><p>Investigate denials and underpayments with the contract, remittance, and evidence in one place.</p><Link className="button hero-button" href="/claims">Open claims queue <ArrowRight size={17}/></Link></div>
-    <div className="hero-case"><span><ShieldCheck size={18}/> Featured investigation</span><strong>CASE-0042</strong><p>Authorization denial and contract underpayment</p><Link href={hero}>Open case <ArrowUpRight size={16}/></Link></div></section>
-    <h2 className="section-title">Workspace totals</h2><Metrics/>
+    <Heading title="Workspace overview" description="Screening and recovery activity for Bayview Diagnostics." action={<Link className="button primary" href="/claims">Open claims queue <ArrowRight size={17}/></Link>}/>
+    <Metrics/>
+    <section className="workspace-featured panel">
+      <div><h2>Featured investigation</h2><p>CASE-0042 · Authorization denial and contract underpayment</p></div>
+      <Link className="button" href={hero}>Open case <ArrowUpRight size={16}/></Link>
+    </section>
     <div className="section-intro"><div><h2>Priority cases</h2><p>Start with filing deadlines and dollars at risk.</p></div><Link href="/claims">View all cases <ArrowRight size={15}/></Link></div>
     <Queue compact/>
   </>;

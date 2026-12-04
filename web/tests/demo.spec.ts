@@ -3,6 +3,9 @@ import AxeBuilder from "@axe-core/playwright";
 
 test("queue filters and sorts the 50,000-claim database", async ({page})=>{
   await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Find what your lab is owed."})).toBeVisible();
+  await page.getByRole("link",{name:"Open workspace"}).click();
+  await expect(page).toHaveURL("/platform");
   await expect(page.getByText("50,000",{exact:true})).toBeVisible();
   await page.getByRole("link",{name:"Open claims queue"}).click();
   const payers=page.getByLabel("Payer",{exact:true});
@@ -42,6 +45,9 @@ test("queue filters and sorts the 50,000-claim database", async ({page})=>{
 test("hero evidence and independent approval update in an open browser", async ({page,browser}, testInfo)=>{
   const capture=async (name:string)=>{if(process.env.CLAIMFORGE_CAPTURE) await page.screenshot({path:"captures/"+name+".png"});};
   await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Find what your lab is owed."})).toBeVisible();
+  await page.getByRole("link",{name:"Open workspace"}).click();
+  await expect(page).toHaveURL("/platform");
   await expect(page.getByText("50,000",{exact:true})).toBeVisible();
   await capture("01-overview");
   await page.getByRole("link",{name:"Open claims queue"}).click();
