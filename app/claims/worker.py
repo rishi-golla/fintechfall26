@@ -13,12 +13,23 @@ def envelope(claim, case):
     lines = claim["lines"]
     def dollars(cents):
         return str(Decimal(cents) / 100) if cents is not None else None
+    # Resolution selects specialist skills by semantic reason, not by R-code.
+    kinds = {"R-01":"coverage", "R-02":"underpayment", "R-03":"audit",
+             "R-04":"bundling", "R-05":"missing_auth", "R-06":"medical_necessity",
+             "R-07":"duplicates", "R-08":"timely_filing", "R-09":"eligibility",
+             "R-10":"documentation", "R-11":"evidence"}
+    reasons = {kinds[r["rule"]] for r in json.loads(case["reasons"])}
+    required = sorted({kind for line in lines for kind in line["evidence"] if kind != "contract"})
+    if required:
+        reasons.add("documentation")
     subject = dict(payer_id=claim["payer"], member_id=claim["member"], dos=claim["dos"],
                    as_of=str(AS_OF), filing_deadline=claim["deadline"],
                    claim_line_ids=[line["id"] for line in lines], cpt=lines[0]["cpt"],
-                   carc=lines[0]["carc"], screen_reasons=[r["rule"] for r in json.loads(case["reasons"])],
+                   carc=lines[0]["carc"], screen_reasons=sorted(reasons),
+                   required_kinds=required,
                    lines=[dict(id=l["id"], cpt=l["cpt"], units=l["units"], paid=dollars(l["paid"]),
-                               rate=dollars(l["rate"]), patient=dollars(l["patient"])) for l in lines])
+                               rate=dollars(l["rate"]), patient=dollars(l["patient"]), carc=l["carc"],
+                               denied=l["paid"] == 0 and bool(l["carc"])) for l in lines])
     return dict(task_type="investigate_case", case_id=case["case_id"], display_id=case["case_id"],
                 claim_id=claim["claim_id"], priority=case["priority"], subject=subject)
 
