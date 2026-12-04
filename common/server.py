@@ -1,28 +1,40 @@
 """A2A 1.x JSON-RPC service and durable execution supervisor."""
 import asyncio
-from contextlib import asynccontextmanager
-from hmac import compare_digest
 import json
 import logging
 import os
-from pathlib import Path
 import time
+from contextlib import asynccontextmanager
+from hmac import compare_digest
+from pathlib import Path
 from uuid import uuid4
 
-from a2a.helpers import new_data_artifact
-from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, Message, Role, Task, TaskState, TaskStatus
-from google.protobuf.json_format import MessageToDict, ParseDict, ParseError
 import httpx
+from a2a.helpers import new_data_artifact
+from a2a.types import (
+    AgentCapabilities,
+    AgentCard,
+    AgentInterface,
+    AgentSkill,
+    Message,
+    Role,
+    Task,
+    TaskState,
+    TaskStatus,
+)
+from google.protobuf.json_format import MessageToDict, ParseDict, ParseError
 from pydantic import ValidationError
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from common.config import LEASE_SECONDS, RECONCILE_SECONDS, SERVICES, fixture_mode
+from common.controls import validate_proposal_total
 from common.envelope import DelegationMeta, ResultArtifact, TaskEnvelope
 from common.investigation import Audit, Coverage, Evidence, Resolution
+from common.policy_refs import validate_policy_references
 from common.provider import OpenAIProvider, trace
-from common.runtime import ClaimAgent, Park, Refused, Run, guard
+from common.runtime import ClaimAgent, Park, Refused, Run, guard, stable_id
 from common.store import LeaseLost, Store
 from common.tools import ClaimsAPI
 from common.wire import get_task
@@ -59,7 +71,8 @@ def view(store, row):
                 "parent_task_id": meta["parent_task_id"]}
     if context:
         data = json.loads(context["value"])
-        metadata.update(instr_version=data["instr_version"], memory_ids=data["memory_ids"])
+        metadata.update(instr_version=data["instr_version"], memory_ids=data["memory_ids"],
+                        learning_status=data.get("learning_status", {}))
     artifacts = []
     if row["state"] == "parked":
         metadata.update(json.loads(row["waiting"]))
@@ -70,6 +83,11 @@ def view(store, row):
         if row["state"] == "completed":
             artifacts.append(new_data_artifact("claim-investigation-result", data,
                                                media_type="application/json", artifact_id=row["id"]))
+            if plan := store.checkpoint(row["id"], "resolution_plan"):
+                artifacts.append(new_data_artifact("claim-resolution-plan", json.loads(plan["value"]),
+                                                   media_type="application/json",
+                                                   artifact_id=stable_id(row["id"], "resolution-plan")))
+                metadata["review_handoff_pending"] = True
             if data["outcome"] != "proposed":
                 metadata["business_status"] = "investigating"
         else:
@@ -86,14 +104,23 @@ class Supervisor:
         self.workers = {}
         self.sdk_store = sdk_store
 
-    async def project(self, task_id, state):
-        task = view(self.store, self.store.get(task_id))
-        if self.sdk_store:
-            from a2a.server.context import ServerCallContext
-            await self.sdk_store.save(task, ServerCallContext())
-        if not fixture_mode():
-            await self.agent.api.request("POST", "/tasks", data=MessageToDict(task),
-                                         key=f"{task_id}:{state}")
+    async def deliver_pending(self):
+        blocked = set()
+        for delivery in await self.store.call(self.store.pending_deliveries):
+            if delivery["task_id"] in blocked:
+                continue
+            try:
+                payload = json.loads(delivery["payload"])
+                if self.sdk_store and delivery["path"] == "/tasks":
+                    from a2a.server.context import ServerCallContext
+                    await self.sdk_store.save(ParseDict(payload, Task()), ServerCallContext())
+                await self.agent.api.request("POST", delivery["path"], key=delivery["id"], data=payload)
+            except Exception as exc:  # noqa: BLE001 - The SDK and API are independent delivery sinks.
+                logger.warning("Task write queued for retry (%s)", type(exc).__name__)
+                blocked.add(delivery["task_id"])
+                await self.store.call(self.store.defer_delivery, delivery["id"], delivery["failures"], owner=dict(delivery).get("owner"))
+            else:
+                await self.store.call(self.store.delivery_sent, delivery["id"], owner=dict(delivery).get("owner"))
 
     def start(self, task_id):
         if task_id not in self.workers:
@@ -104,71 +131,86 @@ class Supervisor:
     async def heartbeat(self, task_id, owner, worker):
         while True:
             await asyncio.sleep(LEASE_SECONDS / 3)
-            if not self.store.renew(task_id, owner, LEASE_SECONDS):
+            if not await self.store.call(self.store.renew, task_id, owner, LEASE_SECONDS):
                 worker.cancel()
                 return
 
     async def execute(self, task_id):
-        owner = self.store.acquire(task_id, LEASE_SECONDS)
+        owner = await self.store.call(self.store.acquire, task_id, LEASE_SECONDS)
         if owner is None:
             return
         heartbeat = asyncio.create_task(self.heartbeat(task_id, owner, asyncio.current_task()))
-        row = self.store.get(task_id)
+        row = await self.store.call(self.store.get, task_id)
         payload = json.loads(row["payload"])
         env = TaskEnvelope.model_validate(payload["env"])
         meta = DelegationMeta.model_validate(payload["meta"])
         run = Run(self.agent, env, meta, task_id, owner, json.loads(row["followup"] or "{}"))
         state = None
+        deliveries = []
         try:
-            async with asyncio.timeout(env.deadline_s):
+            async def deadline():
+                return time.time() + env.deadline_s
+
+            expires = await run.step("task_deadline", deadline)
+            async with asyncio.timeout(max(0, expires - time.time())):
                 run.context = await run.step("context", lambda: self.agent.context(env))
-                await self.project(task_id, "running")
+                if not fixture_mode():
+                    snapshot = MessageToDict(await self.store.call(view, self.store, await self.store.call(self.store.get, task_id)))
+                    await self.store.call(self.store.stage_delivery, task_id, f"{task_id}:running", "/tasks", snapshot, owner=owner)
                 async def investigate():
-                    with trace(env.case_id, self.agent.name, run.context["instr_version"]):
+                    with trace(task_id, env.case_id, self.agent.name, run.context["instr_version"]):
                         artifact = await self.agent.handle(env, meta, task_id, run)
+                        await validate_policy_references(self.agent.api, env, artifact.findings, run.step)
                     return artifact.model_dump(mode="json")
 
                 result = ResultArtifact.model_validate(await run.step("result", investigate))
+                if result.proposal:
+                    validate_proposal_total(result.proposal, result.findings)
                 if not fixture_mode():
-                    if self.agent.name != "resolution":
-                        for finding in result.findings:
-                            await self.agent.api.request("POST", "/findings", data=finding.model_dump(mode="json"),
-                                                         key=finding.finding_id)
-                    if result.proposal:
-                        await self.agent.api.request("POST", "/proposals",
-                                                     data=result.proposal.model_dump(mode="json"),
-                                                     key=result.proposal.proposal_id)
+                    deliveries.extend((finding.finding_id, "/findings", finding.model_dump(mode="json"))
+                                      for finding in result.findings if finding.agent == self.agent.name)
+                    if result.proposal and not await self.store.call(self.store.checkpoint, task_id, "resolution_plan"):
+                        deliveries.append((result.proposal.proposal_id, "/proposals",
+                                           result.proposal.model_dump(mode="json")))
                 state, data = "completed", result.model_dump(mode="json")
         except Park as exc:
             state, data = "parked", {**exc.data, "parked_at": time.time()}
         except LeaseLost:
             pass
-        except Exception as exc:
-            logger.exception("Task %s failed", task_id)
+        except Exception as exc:  # noqa: BLE001 - Task boundary emits a sanitized failure.
+            logger.error("Task %s failed (%s)", task_id, type(exc).__name__)
             code = "timeout" if isinstance(exc, TimeoutError) else "investigation_failed"
             state, data = "failed", {"code": code, "detail": type(exc).__name__}
         finally:
             heartbeat.cancel()
             await asyncio.gather(heartbeat, return_exceptions=True)
         if state:
-            self.store.finish(task_id, owner, state, data)
-            try:
-                await self.project(task_id, state)
-            except Exception:
-                logger.exception("Task projection failed for %s", task_id)
+            if not fixture_mode() and state != "completed":
+                deliveries.clear()
+            if not fixture_mode():
+                field = "waiting" if state == "parked" else "result"
+                projected = {**dict(await self.store.call(self.store.get, task_id)), "state": state, field: json.dumps(data)}
+                snapshot = MessageToDict(await self.store.call(view, self.store, projected))
+                delivery_key = stable_id(task_id, state, json.dumps(data, sort_keys=True))
+                deliveries.insert(0, (delivery_key, "/tasks", snapshot))
+            await self.store.call(self.store.finish, task_id, owner, state, data, deliveries)
 
     async def reconcile(self):
         while True:
-            for task_id in self.store.ready():
-                self.start(task_id)
-            await asyncio.gather(*(self.check_parked(row) for row in self.store.parked()))
-            if not fixture_mode():
-                for event in self.store.pending_events():
-                    try:
-                        await self.agent.publish_event(event["id"], event["kind"], json.loads(event["payload"]))
-                    except httpx.HTTPError:
-                        logger.warning("Event %s remains queued", event["id"])
-                        break
+            try:
+                for task_id in await self.store.call(self.store.ready):
+                    self.start(task_id)
+                await asyncio.gather(*(self.check_parked(row) for row in await self.store.call(self.store.parked)))
+                if not fixture_mode():
+                    await self.deliver_pending()
+                    for event in await self.store.call(self.store.pending_events):
+                        try:
+                            await self.agent.publish_event(event["id"], event["kind"], json.loads(event["payload"]))
+                        except httpx.HTTPError:
+                            logger.warning("Event %s remains queued", event["id"])
+                            break
+            except Exception as exc:  # noqa: BLE001 - Retry transient journal failures on the next cycle.
+                logger.error("Reconciliation interrupted (%s)", type(exc).__name__)
             await asyncio.sleep(RECONCILE_SECONDS)
 
     async def check_parked(self, row):
@@ -188,7 +230,7 @@ class Supervisor:
             delay = float(os.getenv("CLAIMFORGE_FIXTURE_DOCUMENT_DELAY", "0"))
             if delay > 0 and time.time() >= waiting["parked_at"] + delay:
                 data = {"documentation_received": waiting["required_kinds"]}
-        if data and self.store.resume(row["id"], data):
+        if data and await self.store.call(self.store.resume, row["id"], data):
             self.start(row["id"])
 
 
@@ -204,20 +246,30 @@ def create_app(name):
     @asynccontextmanager
     async def lifespan(app):
         async with httpx.AsyncClient(timeout=4, limits=httpx.Limits(max_connections=128)) as client:
-            directory = Path(os.getenv("CLAIMFORGE_STATE_DIR", ".claimforge"))
+            if fixture_mode():
+                directory = Path(os.getenv("CLAIMFORGE_STATE_DIR", ".claimforge"))
+                store = Store(directory / f"{name}.sqlite3")
+            else:
+                from common.postgres_store import PostgresStore
+
+                store = PostgresStore(os.environ["CLAIMFORGE_A2A_DATABASE_URL"], name)
+                await asyncio.to_thread(store.migrate)
             agent = AGENTS.get(name, ClaimAgent)(
-                name, Store(directory / f"{name}.sqlite3"), ClaimsAPI(name, client), client,
+                name, store, ClaimsAPI(name, client), client,
                 OpenAIProvider(name, client) if not fixture_mode() and name in {"coverage", "audit", "evidence"} else None,
             )
             engine = None
             sdk_store = None
             if not fixture_mode():
                 from a2a.server.tasks import DatabaseTaskStore
+                from sqlalchemy import text
                 from sqlalchemy.ext.asyncio import create_async_engine
                 engine = create_async_engine(os.environ["CLAIMFORGE_A2A_DATABASE_URL"],
                                              connect_args={"server_settings": {"search_path": "a2a"}})
                 sdk_store = DatabaseTaskStore(engine)
-                await sdk_store.initialize()
+                async with engine.begin() as schema_lock:
+                    await schema_lock.execute(text("SELECT pg_advisory_xact_lock(hashtext('claimforge_a2a_sdk'))"))
+                    await sdk_store.initialize()
             supervisor = Supervisor(agent, sdk_store)
             app.state.runtime = supervisor
             reconciler = asyncio.create_task(supervisor.reconcile())
@@ -262,7 +314,7 @@ def create_app(name):
                     raise ValueError("Expected one data part")
                 payload = raw["parts"][0]["data"]
                 if message.task_id:
-                    row = store.get(message.task_id)
+                    row = await store.call(store.get, message.task_id)
                     if row is None:
                         error_code = -32001
                         raise ValueError("Task not found")
@@ -278,7 +330,7 @@ def create_app(name):
                         for kind in received
                     ):
                         raise ValueError("Invalid documentation follow-up")
-                    if store.resume(message.task_id, payload):
+                    if await store.call(store.resume, message.task_id, payload):
                         supervisor.start(message.task_id)
                     task_id = message.task_id
                 else:
@@ -293,14 +345,17 @@ def create_app(name):
                         except ValueError as exc:
                             raise Refused("Parent task cannot be resolved") from exc
                         ancestry = parent.get("metadata", {})
-                        if (parent["contextId"] != env.case_id or ancestry.get("correlation_id") != meta.correlation_id
+                        if (meta.causation_id != meta.parent_task_id
+                                or meta.idempotency_key != f"{meta.parent_task_id}:{env.task_type}"
+                                or parent["contextId"] != env.case_id
+                                or ancestry.get("correlation_id") != meta.correlation_id
                                 or [*ancestry.get("visited", []), meta.from_agent] != meta.visited):
                             raise Refused("Delegation ancestry does not match parent task")
-                    task_id = store.admit(name, meta.idempotency_key, {
+                    task_id = await store.call(store.admit, name, meta.idempotency_key, {
                         "env": env.model_dump(mode="json"), "meta": meta.model_dump(mode="json"),
                     })
                     supervisor.start(task_id)
-                result = {"task": MessageToDict(view(store, store.get(task_id)))}
+                result = {"task": MessageToDict(await store.call(view, store, await store.call(store.get, task_id)))}
             elif method == "GetTask":
                 if not fixture_mode():
                     bearer = request.headers.get("Authorization", "")
@@ -308,11 +363,11 @@ def create_app(name):
                                and compare_digest(bearer, "Bearer " + token)
                                for sender in (*SERVICES, "router", "review_worker", "learning_worker", "document_desk")):
                         raise Refused("Mesh authentication failed")
-                row = store.get(params["id"])
+                row = await store.call(store.get, params["id"])
                 if row is None:
                     error_code = -32001
                     raise ValueError("Task not found")
-                result = MessageToDict(view(store, row))
+                result = MessageToDict(await store.call(view, store, row))
             else:
                 error_code = -32601
                 raise ValueError("Method not found")
