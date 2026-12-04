@@ -50,7 +50,7 @@ class Finding(Contract):
     claim_line_id: str
     agent: str
     kind: FindingKind
-    amount_usd: Decimal = Decimal("0")
+    amount_usd: Decimal = Field(default=Decimal(0), ge=0)
     expected: dict | str | None = None
     actual: dict | str | None = None
     workings: dict = Field(default_factory=dict)
@@ -115,3 +115,72 @@ class ResultArtifact(Contract):
     errors: list[TaskError] = Field(default_factory=list)
     proposal: ProposedResolution | None = None
     supported_deltas: list[ClaimDelta] = Field(default_factory=list)
+    reimbursement_workings: dict[str, dict] = Field(default_factory=dict)
+    abn_refs: list[str] = Field(default_factory=list)
+    evidence_by_kind: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class VerificationCheck(Contract):
+    check_id: str
+    name: str
+    ok: bool
+    expected: object
+    actual: object
+    severity: Literal["hard", "soft"]
+
+
+class ConcernCheck(Contract):
+    concern_id: str
+    upheld: bool
+    reason: str
+
+
+class VerificationResult(Contract):
+    verification_id: str
+    proposal_id: str
+    verdict: Literal["verified", "rejected", "needs_review"]
+    checks: list[VerificationCheck]
+    concerns_checked: list[ConcernCheck]
+    notes: str
+
+
+class Concern(Contract):
+    concern_id: str
+    type: Literal["hallucination", "unsupported_assumption", "overlooked_policy",
+                  "contradictory_evidence", "calculation_error", "compliance_risk", "deadline_risk"]
+    severity: Literal["low", "medium", "high"]
+    claim: str
+    counter_evidence_refs: list[str]
+    requested_investigation: str
+
+
+class Critique(Contract):
+    critique_id: str
+    proposal_id: str
+    concerns: list[Concern]
+
+
+class MemoryScope(Contract):
+    payer_id: str | None = None
+    cpt: str | None = None
+    carc: str | None = None
+    skill: str | None = None
+
+
+class Lesson(Contract):
+    lesson_id: str
+    agent: str
+    type: Literal["memory", "instruction"]
+    scope: MemoryScope
+    text_or_diff: str
+    confidence: float = Field(ge=0, le=1)
+    source: Literal["validator", "human", "payer_outcome"]
+    evidence_refs: list[str]
+    benchmark_run_id: str | None = None
+
+
+class Friction(Contract):
+    kind: Literal["retry", "reject", "policy_deny", "timeout", "missing_doc",
+                  "redelegation", "human_override", "flag"]
+    detail: str
+    cost_s: float = Field(ge=0)

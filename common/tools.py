@@ -1,16 +1,18 @@
 """Fixed HTTP tool routes and validated arguments shared by fixture and live execution."""
 import asyncio
-from datetime import date
-from typing import Annotated
 import os
+from datetime import date
+from decimal import Decimal
+from typing import Annotated
 
 import httpx
-from pydantic import Field, StringConstraints, create_model
+from pydantic import Field, StrictInt, StringConstraints, create_model
 
-from common.envelope import Contract
 from common.config import fixture_mode
+from common.envelope import Contract
+from common.tool_results import RESULTS, ClaimRemitSnapshot, RemitSnapshot
 
-Identifier = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_.:-]{1,100}$")]
+Identifier = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,99}$")]
 Query = Annotated[str, StringConstraints(min_length=1, max_length=500)]
 Codes = Annotated[list[Identifier], Field(max_length=50)]
 
@@ -33,8 +35,8 @@ register("audit", "get_contract_rate", "/tools/contract-rate", payer=Identifier,
 register("audit", "recompute_line", "/tools/recompute-line", claim_line_id=Identifier)
 register("audit", "find_duplicates", "/tools/duplicates", claim_line_id=Identifier)
 register("audit", "check_ncci_ptp", "/tools/ncci-ptp", code_a=Identifier, code_b=Identifier)
-register("audit", "check_mue", "/tools/mue", cpt=Identifier, units=Annotated[int, Field(ge=1, le=10000)])
-register("audit", "reconcile_remit", "/tools/reconcile-remit", claim_id=Identifier)
+register("audit", "check_mue", "/tools/mue", cpt=Identifier, units=Annotated[StrictInt, Field(ge=1, le=10000)])
+register("audit", "reconcile_remit", "/claims/{claim_id}/remits", claim_id=Identifier)
 register("evidence", "list_documents", "/claims/{claim_id}/documents", claim_id=Identifier)
 register("evidence", "get_document", "/documents/{doc_id}", doc_id=Identifier)
 register("evidence", "find_span", "/documents/{doc_id}/spans", doc_id=Identifier, query=Query)
@@ -51,13 +53,23 @@ class ClaimsAPI:
         self.token = os.getenv(f"CLAIMFORGE_{agent.upper()}_TOKEN", "")
 
     async def request(self, method, path, *, params=None, data=None, key=None):
-        headers = {"Authorization": f"Bearer {self.token}"}
+        headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
         if key:
             headers["Idempotency-Key"] = key
-        response = await self.http.request(method, self.base + path, params=params, json=data,
-                                           headers=headers)
-        response.raise_for_status()
-        return response.json() if response.content else {}
+        attempts = 3 if method == "GET" or key else 1
+        for attempt in range(attempts):
+            try:
+                response = await self.http.request(method, self.base + path, params=params, json=data,
+                                                   headers=headers, timeout=4)
+                response.raise_for_status()
+                return response.json() if response.content else {}
+            except httpx.HTTPStatusError as exc:
+                if attempt + 1 == attempts or exc.response.status_code not in {429, 502, 503, 504}:
+                    raise
+            except (httpx.NetworkError, httpx.TimeoutException):
+                if attempt + 1 == attempts:
+                    raise
+            await asyncio.sleep(.25 * 2 ** attempt)
 
     async def tool(self, name, arguments, env, key):
         owner, path, schema = TOOLS[name]
@@ -76,7 +88,26 @@ class ClaimsAPI:
             from common.fixtures import tool_result
             if name == "recompute_line":
                 await asyncio.sleep(float(os.getenv("CLAIMFORGE_FIXTURE_AUDIT_DELAY", "0")))
-            return tool_result(name, args, env)
+            result = tool_result(name, args, env)
+        else:
+            result = await self.fetch_tool(name, path, args, env)
+        if name == "find_span" and result == {}:
+            return {}
+        result = RESULTS[name].model_validate(result).model_dump(mode="json", exclude_none=True)
+        if result.get("claim_id", env.claim_id) != env.claim_id or any(
+            item.get("claim_id", env.claim_id) != env.claim_id for item in result.get("documents", [])
+        ):
+            raise ValueError("Tool returned a record outside the claim")
+        if name == "get_document" and result["doc_id"] != args["doc_id"]:
+            raise ValueError("Tool returned a different document")
+        if name == "find_span" and result["ref"].split("#")[0] != args["doc_id"]:
+            raise ValueError("Tool returned a citation for a different document")
+        return result
+
+    async def fetch_tool(self, name, path, args, env):
+        if name == "reconcile_remit":
+            return await self.reconcile_remittance(env)
+        args = dict(args)
         for field in ("claim_id", "doc_id"):
             if "{" + field + "}" in path:
                 path = path.format(**{field: args.pop(field)})
@@ -84,3 +115,42 @@ class ClaimsAPI:
             request_key = f"{env.case_id}:{env.claim_id}:documentation:{args['kind']}"
             return await self.request("POST", path, data=args, key=request_key)
         return await self.request("GET", path, params=args)
+
+
+    async def reconcile_remittance(self, env):
+        claim_id = env.claim_id
+        claim, remit = await asyncio.gather(
+            self.request("GET", f"/claims/{claim_id}"), self.request("GET", f"/claims/{claim_id}/remits")
+        )
+        source = ClaimRemitSnapshot.model_validate(claim)
+        remittance = RemitSnapshot.model_validate(remit)
+        if source.claim_id != claim_id or remittance.claim_id != claim_id:
+            raise ValueError("Remittance references a different claim")
+        authorized = set(env.subject.get("claim_line_ids", []))
+        remit_by_line = {line.claim_line_id: line for line in remittance.lines}
+        claims_by_line = {line.id: line for line in source.lines}
+        if len(remit_by_line) != len(remittance.lines) or len(claims_by_line) != len(source.lines):
+            raise ValueError("Duplicate remittance or claim line")
+        discrepancies = []
+        for line_id in sorted(authorized):
+            line, actual = claims_by_line.get(line_id), remit_by_line.get(line_id)
+            if line is None and actual is not None:
+                discrepancies.append({"claim_line_id": line_id, "kind": "unexpected_remit",
+                                      "expected": None, "actual": str(Decimal(actual.paid_cents) / 100)})
+            if line is None:
+                continue
+            if actual is None and line.paid is not None:
+                discrepancies.append({"claim_line_id": line_id, "kind": "missing_remit",
+                                      "expected": str(Decimal(line.paid) / 100), "actual": None})
+            if actual is None:
+                continue
+            for kind, expected, received in (
+                ("payment", line.paid, actual.paid_cents),
+                ("patient_responsibility", line.patient, actual.patient_responsibility_cents),
+                ("allowed", line.allowed_cents, actual.allowed_cents),
+            ):
+                if expected is not None and received is not None and expected != received:
+                    discrepancies.append({"claim_line_id": line_id, "kind": kind,
+                                          "expected": str(Decimal(expected) / 100),
+                                          "actual": str(Decimal(received) / 100)})
+        return {"claim_id": claim_id, "discrepancies": discrepancies}
