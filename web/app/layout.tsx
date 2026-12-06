@@ -1,4 +1,5 @@
 import "./styles.css";
+import "./motion.css";
 import "@xyflow/react/dist/style.css";
 import type { ReactNode } from "react";
 

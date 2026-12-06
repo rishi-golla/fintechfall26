@@ -1,3 +1,64 @@
+CURRENT DEMO: START, WATCH, VERIFY
+==================================
+
+1. Configure (once per clone)
+   Set PostgreSQL credentials in .env, then: python3 scripts/configure_demo.py
+   (writes reviewer credentials to .env and the ignored web/.env.local; never commit them).
+   Startup settings (all in .env, defaults shown):
+     CLAIMFORGE_DEMO_AUTOSTART=true   generate + screen a bounded seeded batch on backend start
+     CLAIMFORGE_DEMO_COUNT=20         claims in that batch (1-500)
+     CLAIMFORGE_DEMO_SEED=42          dataset seed; same seed = same IDs, never duplicated
+   The router/dispatcher always starts inside the backend (CLAIMFORGE_ROUTER_AUTOSTART=true).
+
+2. Start
+     docker compose up --build -d
+   Order: db + redis (healthy) -> backend (runs "alembic upgrade head", then API, then the
+   background worker: seeded intake -> screening -> dispatch -> verification) -> agents.
+   If the agents are not up yet, dispatch retries with backoff, so order is not critical.
+   Restarting any container is safe: intake dedupes on event id + content, the routing outbox
+   uses a stable idempotency key per case, and the agents resume their stored tasks.
+
+3. Frontend
+     cd web && npm ci && npm run dev        open http://localhost:3000/platform
+
+4. Demo flow
+   - Overview: case status counts (queued, investigating, awaiting approval, paid, rejected,
+     blocked, waiting, manual review, no action). Click a count to filter the claims queue.
+   - Open /cases/CASE-V3-X42-10423 (the $5,420 authorization denial + $38.12 underpayment).
+     Documents render as claim form, remittance, authorization letter, requisition, etc.
+   - Review tab: independent verification checks. Reviewer role (top right):
+       Editor edits the note (editor can never approve); Analyst approves;
+       Manager gives the second approval above $5,000; then "Submit to simulated payer".
+     The payer outcome is recorded in PostgreSQL (ops.payer_decision) and the case closes.
+     Recovered dollars everywhere come only from those recorded decisions.
+   - Scoreboard: screening precision/recall, correct action rate, false appeal rate and dollars
+     identified, compared with the hidden answer key (answer_key schema; agents cannot read it).
+   - Demo console: generate more claims with another seed (V3 = current generator version).
+   Case statuses you may see: needs_review (awaiting a person), awaiting_documentation,
+   awaiting_remittance, no_action_needed, needs_manual_review (e.g. correct denial to accept),
+   verification_rejected / verification_blocked (shown with the reason; use "Retry investigation").
+   Retry from a terminal: docker compose exec backend python scripts/requeue.py [CASE-ID ...]
+
+5. Logs
+     docker compose logs -f backend agents        (JSON events: claim_ingested, agent_state_changed,
+                                                   verification_finished, payer_decision_recorded)
+     docker compose ps
+   Database peek: docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+     select status, count(*) from ops.case group by 1;
+
+6. Tests
+     .venv/bin/python -m pytest -q --ignore=tests/test_live_services.py
+
+Notes
+   - Datasets from earlier generator versions (IDs without "V3") stay in the database but are not
+     scored; their documents predate the current evidence formats.
+   - Generation here is synthetic only: no real patient data, payers or money.
+   - Stop without deleting data: docker compose down      Full reset: docker compose down --volumes
+
+-----------------------------------------------------------------------------------------------
+LEGACY NOTES (manual two-terminal startup; superseded by the section above)
+-----------------------------------------------------------------------------------------------
+
 CLAIMFORGE: RUNNING THE SHARED DEMO
 ==================================
 

@@ -6,7 +6,7 @@ from app.claims.screen import screen as screen_cents
 from app.schemas.claims import ClaimPayload
 
 VERSION = "screen-v2"
-DENIAL_CODES = {"15", "16", "18", "22", "27", "29", "31", "50", "97", "197"}
+DENIAL_CODES = {"15", "16", "18", "22", "27", "29", "31", "50", "97", "151", "197"}
 REF_FIELDS = {
     "authorization": "authorization_ref",
     "covered_diagnosis_on_order": "additional_diagnosis_ref",

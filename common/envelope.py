@@ -118,6 +118,10 @@ class ResultArtifact(Contract):
     reimbursement_workings: dict[str, dict] = Field(default_factory=dict)
     abn_refs: list[str] = Field(default_factory=list)
     evidence_by_kind: dict[str, list[str]] = Field(default_factory=dict)
+    # Verification agents: the Critic's typed concerns and the Validator's checks and verdict.
+    critique: dict | None = None
+    verification: dict | None = None
+    concern_checks: list[dict] = Field(default_factory=list)
 
 
 class VerificationCheck(Contract):

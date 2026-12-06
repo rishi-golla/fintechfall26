@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import asyncio
 
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -20,9 +21,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.title = config.app_name
         app.state.engine = engine
         app.state.session_factory = async_sessionmaker(bind=engine, expire_on_commit=False)
+        from app.demo_worker import run_demo_worker
+        stop = asyncio.Event()
+        task = asyncio.create_task(run_demo_worker(engine, stop))
+        app.state.background_stop = stop
         try:
             yield
         finally:
+            stop.set()
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
             await engine.dispose()
 
     application = FastAPI(title="ClaimForge", lifespan=lifespan)

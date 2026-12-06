@@ -41,6 +41,7 @@ register("evidence", "list_documents", "/claims/{claim_id}/documents", claim_id=
 register("evidence", "get_document", "/documents/{doc_id}", doc_id=Identifier)
 register("evidence", "find_span", "/documents/{doc_id}/spans", doc_id=Identifier, query=Query)
 register("evidence", "check_packet", "/tools/documentation-packet", claim_id=Identifier, required_kinds=Codes)
+register("validator", "get_review_sources", "/tools/review-sources", claim_id=Identifier)
 register("evidence", "request_documentation", "/tools/documentation-requests",
          claim_id=Identifier, kind=Identifier, reason=Query)
 
@@ -92,6 +93,8 @@ class ClaimsAPI:
                 await asyncio.sleep(float(os.getenv("CLAIMFORGE_FIXTURE_AUDIT_DELAY", "0")))
             result = tool_result(name, args, env)
         else:
+            # Stand-in for model/tool latency in fixture mode so agent work is visible in the dashboard.
+            await asyncio.sleep(float(os.getenv("CLAIMFORGE_TOOL_LATENCY", "0")))
             result = await self.fetch_tool(name, path, args, env)
         if name == "find_span" and result == {}:
             return {}

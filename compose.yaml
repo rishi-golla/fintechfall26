@@ -17,9 +17,24 @@ services:
 
   backend:
     build: .
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     environment:
       CLAIMFORGE_MODE: fixture
       CLAIMFORGE_RESOLUTION_URL: http://agents:9104
+      CLAIMFORGE_AGENTS_HOST: agents
+      CLAIMFORGE_VALIDATOR_URL: http://agents:9105
+      CLAIMFORGE_CRITIC_URL: http://agents:9106
+      CLAIMFORGE_DEMO_AUTOSTART: ${CLAIMFORGE_DEMO_AUTOSTART:-true}
+      CLAIMFORGE_DEMO_COUNT: ${CLAIMFORGE_DEMO_COUNT:-20}
+      CLAIMFORGE_DEMO_SEED: ${CLAIMFORGE_DEMO_SEED:-42}
+      CLAIMFORGE_ROUTER_AUTOSTART: "true"
+      CLAIMFORGE_DEMO_STREAM: ${CLAIMFORGE_DEMO_STREAM:-true}
+      CLAIMFORGE_STREAM_INTERVAL: ${CLAIMFORGE_STREAM_INTERVAL:-3}
+      CLAIMFORGE_STREAM_MAX_CLAIMS: ${CLAIMFORGE_STREAM_MAX_CLAIMS:-1000}
+      CLAIMFORGE_ENABLE_DEMO_ROLES: ${CLAIMFORGE_ENABLE_DEMO_ROLES:-0}
+      CLAIMFORGE_DEMO_ANALYST: ${CLAIMFORGE_DEMO_ANALYST:-}
+      CLAIMFORGE_DEMO_EDITOR: ${CLAIMFORGE_DEMO_EDITOR:-}
+      CLAIMFORGE_DEMO_MANAGER: ${CLAIMFORGE_DEMO_MANAGER:-}
       APP_NAME: ${APP_NAME:-ClaimForge}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -47,12 +62,13 @@ services:
       retries: 10
 
   agents:
-    profiles: ["agents"]
     build: .
     command: ["python", "scripts/mesh.py"]
     environment:
       CLAIMFORGE_MODE: fixture
       CLAIMFORGE_TOOL_SOURCE: api
+      # Simulated latency per tool call (seconds) so agent work is visible in fixture mode; 0 disables.
+      CLAIMFORGE_TOOL_LATENCY: ${CLAIMFORGE_TOOL_LATENCY:-0.6}
       CLAIMFORGE_API_URL: http://backend:8000
       CLAIMFORGE_BIND: 0.0.0.0
       CLAIMFORGE_STATE_DIR: /state

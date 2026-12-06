@@ -23,7 +23,8 @@ def envelope(claim_row, case, findings):
             "claim_line_ids": [x.id for x in claim.lines],
             "cpt": auth.cpt,
             "carc": auth.carc or "",
-            "screen_reasons": sorted({x["rule"] for x in findings}),
+            "screen_reasons": ([{"kind": x["rule"], "claim_line_id": x.get("line_id", x.get("claim_line_id"))} for x in findings]
+                               + [{"kind": str(x.carc), "claim_line_id": x.id} for x in claim.lines if x.carc]),
             "required_kinds": ["authorization"] if any(x.authorization_ref for x in claim.lines) else [],
             # Missing-document workflows are not automatically fabricated by the integration.
             "request_missing": False,

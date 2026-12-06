@@ -49,7 +49,7 @@ class ClaimPayload(BaseModel):
     as_of: date | None = None
     filing_deadline: date | None = None
     eligible: bool = True
-    payer_order: Literal["primary", "secondary"] = "primary"
+    payer_order: Literal["primary", "secondary", "other_primary", "none"] = "primary"
     documents: list[SourceDocument] = Field(default_factory=list)
 
     @model_validator(mode="after")

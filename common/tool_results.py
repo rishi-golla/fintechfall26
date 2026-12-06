@@ -17,6 +17,8 @@ Amount = Annotated[Decimal, Field(allow_inf_nan=False)]
 class Sources(BaseModel):
     evidence_refs: list[EvidenceRef] = Field(default_factory=list)
     policy_refs: list[PolicyRef] = Field(default_factory=list)
+    # Observed hashes of cited records; the independent verifier compares them with stored text.
+    content_hashes: dict[EvidenceRef, Digest] = Field(default_factory=dict)
 
 
 class Eligibility(Sources):
@@ -50,6 +52,8 @@ class Workings(BaseModel):
     variance: Amount
     tolerance: Money
     dos: date | None = None
+    # Hashes of the contract records the rate came from, observed by the tool.
+    content_hashes: dict[EvidenceRef, Digest] = Field(default_factory=dict)
 
 
 class CoverageOrder(Sources):
@@ -61,7 +65,8 @@ class CoverageOrder(Sources):
 class Reimbursement(Sources):
     kind: Literal["underpayment", "overpayment"] | None
     amount_usd: Money
-    workings: Workings
+    # Absent while the payer has not returned a remittance for the line.
+    workings: Workings | None = None
 
 
 class Duplicate(Sources):
@@ -155,6 +160,11 @@ class Packet(Sources):
     abn_ref: EvidenceRef | None = None
 
 
+class ReviewSources(BaseModel):
+    """Stored records the Validator recomputes from (documents, policies, contract math)."""
+    sources: dict
+
+
 class DocumentationRequest(BaseModel):
     request_id: str = Field(min_length=1)
 
@@ -166,6 +176,6 @@ RESULTS = {
     "get_contract_rate": Rate, "recompute_line": Reimbursement, "find_duplicates": Duplicate,
     "check_ncci_ptp": PTP, "check_mue": MUE, "reconcile_remit": Reconciliation,
     "list_documents": DocumentList, "get_document": Document, "find_span": Span,
-    "check_packet": Packet, "request_documentation": DocumentationRequest,
+    "check_packet": Packet, "get_review_sources": ReviewSources, "request_documentation": DocumentationRequest,
 }
 

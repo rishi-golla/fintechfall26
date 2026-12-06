@@ -3,6 +3,7 @@ These fixture policies are not real payer policy or production adjudication.
 """
 
 import os
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Annotated
@@ -14,7 +15,6 @@ from sqlalchemy import select
 from app.api.claims import Session
 from app.models.claims import Claim, Document
 from app.schemas.claims import ClaimPayload
-from screening.rules import DENIAL_CODES
 
 router = APIRouter()
 
@@ -31,6 +31,49 @@ async def fixture_claim(session: Session, x_claim_id: Annotated[str | None, Head
 
 
 Scoped = Annotated[ClaimPayload, Depends(fixture_claim)]
+
+def sentence(row, prefix):
+    """Offsets of the one stored line that starts with prefix (a citable span)."""
+    match = re.search(rf"^{re.escape(prefix)}.*$", row.text, re.M)
+    return (match.start(), match.end()) if match else None
+
+
+def ref_for(row, span=None):
+    start, end = span or (0, len(row.text))
+    return f"{row.id}#p1:{start}-{end}"
+
+
+async def stored(session, claim, doc_id):
+    row = await session.get(Document, doc_id) if doc_id else None
+    return row if row and row.claim_id == claim.id else None
+
+
+async def record_doc(session, claim):
+    return await session.scalar(select(Document).where(Document.claim_id == claim.id,
+                                                       Document.kind == "clinical_record"))
+
+
+async def remit_doc(session, claim, line):
+    index = next(i for i, x in enumerate(claim.lines) if x.id == line.id)
+    return await stored(session, claim, f"DOC-{claim.id[4:]}-{index}-era")
+
+
+def sourced(*rows):
+    """Evidence refs plus the content hashes the independent verifier compares."""
+    rows = [row for row in rows if row]
+    return {"evidence_refs": [ref_for(row) for row in rows],
+            "content_hashes": {ref_for(row): row.content_hash for row in rows}}
+
+
+async def documented_codes(session, claim, cpt):
+    codes = set()
+    for line in claim.lines:
+        row = await stored(session, claim, line.additional_diagnosis_ref) if line.cpt == cpt else None
+        span = sentence(row, f"Documented diagnosis for {line.id}: ") if row else None
+        if span:
+            codes.add(row.text[span[0]:span[1]].rsplit(": ", 1)[1].rstrip("."))
+    return codes
+
 
 
 def member_scope(claim, member, dos):
@@ -175,9 +218,27 @@ async def eligibility(claim: Scoped, member: str, dos: date):
 
 
 @router.get("/tools/coverage-order")
-async def coverage_order(claim: Scoped, member: str, dos: date):
+async def coverage_order(session: Session, claim: Scoped, member: str, dos: date):
     member_scope(claim, member, dos)
-    return {"payer_order": claim.payer_order}
+    rows, recovery = [], {}
+    for line in claim.lines:
+        row = await stored(session, claim, line.secondary_coverage_ref)
+        if row:
+            rows.append(row)
+            if line.paid == 0:
+                expected = max(Decimal(0), line.contract_rate * line.units - line.patient_responsibility)
+                recovery[line.id] = {
+                    "rate": str(line.contract_rate), "units": line.units,
+                    "patient_responsibility": str(line.patient_responsibility), "expected": str(expected),
+                    "paid": "0", "variance": str(expected), "tolerance": str(max(Decimal(5), expected * Decimal("0.02"))),
+                    "dos": str(claim.service_date or claim.submitted_at.date())}
+    if not rows and claim.payer_order == "none":
+        rows = [await record_doc(session, claim)]
+    result = {"payer_order": claim.payer_order, "policy_refs": await policy_refs(session, claim),
+              **sourced(*rows)}
+    if recovery:
+        result["secondary_recovery"] = recovery
+    return result
 
 
 @router.get("/tools/authorizations")
@@ -211,10 +272,17 @@ async def dx_coverage(
     session: Session, claim: Scoped, payer: str, cpt: str, icd_list: Annotated[list[str], Query()] = []
 ):
     payer_scope(claim, payer)
-    return {
-        "covered": all(x.diagnosis_covered for x in claim.lines if x.cpt == cpt),
-        "policy_refs": await policy_refs(session, claim),
-    }
+    lines = [x for x in claim.lines if x.cpt == cpt]
+    documented = await documented_codes(session, claim, cpt)
+    if icd_list:
+        covered = bool(set(icd_list) & documented)
+    else:
+        # Codes submitted on the claim do not cover a CARC 50 denial; other lines follow policy flags.
+        covered = all(x.diagnosis_covered and x.carc != "50" for x in lines)
+    result = {"covered": covered, "policy_refs": await policy_refs(session, claim)}
+    if not covered and not documented:
+        result.update(sourced(await record_doc(session, claim)))
+    return result
 
 
 @router.get("/tools/contract-rate")
@@ -234,21 +302,27 @@ async def recompute(session: Session, claim: Scoped, claim_line_id: str):
     expected = max(Decimal(0), line.contract_rate * line.units - line.patient_responsibility)
     delta = None if line.paid is None else expected - line.paid
     tolerance = max(Decimal(5), expected * Decimal("0.02"))
-    denied = line.paid == 0 and line.carc in DENIAL_CODES
+    denied = line.paid == 0 and bool(line.carc)
     kind = None
     if delta is not None and not denied and abs(delta) > tolerance:
         kind = "underpayment" if delta > 0 else "overpayment"
     refs = []
+    hashes = {}
     if line.contract_ref:
         row = await session.get(Document, line.contract_ref)
         if row and row.claim_id == claim.id:
-            refs.append(f"{row.id}#p1:0-{len(row.text)}")
+            ref = f"{row.id}#p1:0-{len(row.text)}"
+            refs.append(ref)
+            hashes[ref] = row.content_hash
+    if line.paid is None:
+        return {"kind": None, "amount_usd": "0", "evidence_refs": [], "policy_refs": []}
     return {
         "kind": kind,
         "amount_usd": str(abs(delta)) if kind else "0",
         "evidence_refs": refs,
         "policy_refs": await policy_refs(session, claim),
         "workings": {
+            "content_hashes": hashes,
             "rate": str(line.contract_rate),
             "units": line.units,
             "patient_responsibility": str(line.patient_responsibility),
@@ -261,8 +335,9 @@ async def recompute(session: Session, claim: Scoped, claim_line_id: str):
 
 
 @router.get("/tools/duplicates")
-async def duplicates(claim: Scoped, claim_line_id: str):
-    return {"duplicate": line_scope(claim, claim_line_id).duplicate}
+async def duplicates(session: Session, claim: Scoped, claim_line_id: str):
+    line = line_scope(claim, claim_line_id)
+    return {"duplicate": line.duplicate, **(sourced(await remit_doc(session, claim, line)) if line.duplicate else {})}
 
 
 @router.get("/tools/ncci-ptp")
@@ -276,11 +351,14 @@ async def ptp(claim: Scoped, code_a: str, code_b: str):
 
 
 @router.get("/tools/mue")
-async def mue(claim: Scoped, cpt: str, units: int):
-    limits = [x.mue_limit for x in claim.lines if x.cpt == cpt]
-    if not limits:
+async def mue(session: Session, claim: Scoped, cpt: str, units: int):
+    matching = [x for x in claim.lines if x.cpt == cpt]
+    if not matching:
         raise HTTPException(404, "Procedure not found")
-    return {"exceeded": units > min(limits), "synthetic": True}
+    exceeded = units > min(x.mue_limit for x in matching)
+    rows = [await remit_doc(session, claim, x) for x in matching] if exceeded else []
+    return {"exceeded": exceeded, "policy_refs": await policy_refs(session, claim) if exceeded else [],
+            "synthetic": True, **sourced(*rows)}
 
 
 @router.get("/tools/reconcile-remit")
@@ -297,8 +375,42 @@ async def packet(
     if claim_id != claim.id:
         raise HTTPException(403, "Claim scope mismatch")
     kinds = set((await session.scalars(select(Document.kind).where(Document.claim_id == claim.id))).all())
+    deltas, receipt = [], None
+    # (line reference, citable sentence, delta field, how to read the value, support label)
+    for line in claim.lines:
+        for ref, prefix, field, value, support in (
+            (line.additional_diagnosis_ref, f"Documented diagnosis for {line.id}: ", "icd10", None, "requisition"),
+            (line.distinct_specimen_ref, f"Distinct specimen for {line.id}: ", "modifier", "59", "distinct_specimen"),
+            (line.repeat_test_ref, f"Repeat test for {line.id}: ", "modifier", "91", "repeat_test"),
+        ):
+            row = await stored(session, claim, ref)
+            span = sentence(row, prefix) if row else None
+            if span:
+                text_value = row.text[span[0]:span[1]].removeprefix(prefix).rstrip(".")
+                deltas.append({"claim_line_id": line.id, "field": field, "value": value or text_value,
+                               "support": support, "evidence_ref": ref_for(row, span)})
+        row = await stored(session, claim, line.submission_receipt_ref)
+        span = sentence(row, "Submission accepted ") if row else None
+        if span and receipt is None and claim.filing_deadline:
+            submitted = row.text[span[0]:span[1]].removeprefix("Submission accepted ").rstrip(".")
+            receipt = {"submitted": submitted, "deadline": str(claim.filing_deadline),
+                       "evidence_ref": ref_for(row, span)}
     return {
         "missing": sorted(set(required_kinds) - kinds),
         "inconsistent": [],
         "policy_refs": await policy_refs(session, claim),
+        "supported_deltas": deltas,
+        "timely_submission": receipt,
     }
+
+
+@router.get("/tools/review-sources")
+async def review_sources(session: Session, claim: Scoped, claim_id: str):
+    """Stored records for independent verification (documents, policies, contract recomputation)."""
+    if claim_id != claim.id:
+        raise HTTPException(403, "Claim scope mismatch")
+    from app.api.verification import build_sources
+    rows = await session.scalars(select(Document).where(Document.claim_id == claim.id))
+    docs = [{"doc_id": d.id, "kind": d.kind, "text": d.text, "content_hash": d.content_hash,
+             "page_map": d.page_map} for d in rows]
+    return {"sources": build_sources(claim, docs)}

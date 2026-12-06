@@ -21,14 +21,16 @@ from ingest.pipeline import ingest, screen_event
 from router.envelope import envelope
 from router.main import deliver_one
 from screening.rules import evaluate, screen, total_risk
-from sim.extended import generate_extended
+from sim.extended import DECOYS, generate_extended
 from sim.generator import generate
 
 
 def test_extended_rules_match_main_corpus_and_money():
-    for event, (_, expected) in zip(generate_extended(120), corpus(120, 42)):
+    for index, (event, (_, expected)) in enumerate(zip(generate_extended(120), corpus(120, 42))):
         claim = IntakeEnvelope.model_validate(event).payload
         findings, priority, score = evaluate(claim)
+        # Clean-decoy and correct-denial claims are denied lines the corpus did not plant.
+        expected = {"R-01"} if index % 60 in DECOYS else expected
         assert {item["rule"] for item in findings} == expected
         assert priority in (0, 1)
         assert score >= 0
@@ -43,7 +45,7 @@ def test_extended_rules_match_main_corpus_and_money():
     assert task.subject["lines"][0]["rate"] == "5420"
     assert task.subject["lines"][1]["paid"] == "61.88"
     assert task.subject["lines"][0]["denied"]
-    assert task.subject["screen_reasons"] == ["R-01", "R-02", "R-03", "R-05"]
+    assert {x["kind"] for x in task.subject["screen_reasons"]} == {"R-01", "R-02", "R-03", "R-05", "197"}
 
 
 def test_default_generator_is_unchanged_and_documents_are_explicit():

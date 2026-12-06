@@ -25,6 +25,8 @@ def record_task(row, case, task):
     state = task.get("status", {}).get("state")
     if state not in TERMINAL | {"TASK_STATE_SUBMITTED", "TASK_STATE_WORKING", "TASK_STATE_INPUT_REQUIRED"}:
         raise ValueError("Agent returned an unknown task state")
+    if row.task_state != state:
+        print(json.dumps({"event":"agent_state_changed","case_id":case.id,"task_id":task["id"],"state":state}), flush=True)
     row.task_id, row.task_state, row.task_snapshot = task["id"], state, task
     row.delivered, row.transport, row.completed = True, "a2a", state in TERMINAL
     row.last_error, row.retry_at = None, None
@@ -115,15 +117,21 @@ async def dispatch(engine, case_id=None, limit=20):
         pending = (await session.execute(text("""SELECT r.case_id FROM ops.routing_outbox r
             LEFT JOIN ops.verification v ON v.task_id=r.task_id
             JOIN ops.case c ON c.id=r.case_id
-            WHERE r.task_state='TASK_STATE_COMPLETED' AND v.task_id IS NULL AND c.status != 'verification_blocked'
+            WHERE r.task_state='TASK_STATE_COMPLETED' AND v.task_id IS NULL AND c.status NOT IN ('verification_blocked','awaiting_documentation','awaiting_remittance','no_action_needed','needs_manual_review')
             AND (CAST(:case_id AS text) IS NULL OR r.case_id=:case_id) ORDER BY r.id LIMIT :limit"""),
             {"case_id": case_id, "limit": limit})).scalars().all()
         for pending_id in pending:
             try:
                 await verify_case(session, pending_id)
                 await session.commit()
+                print(json.dumps({"event":"verification_finished","case_id":pending_id}), flush=True)
             except HTTPException as exc:
                 await session.rollback()
+                if exc.status_code == 503:
+                    # Verification agents are restarting or busy: leave the case as is and retry next cycle.
+                    print(json.dumps({"event": "verification_deferred", "case_id": pending_id,
+                                      "reason": str(exc.detail)}), flush=True)
+                    continue
                 # Do not let a completed but invalid artifact starve other reviews.
                 await session.execute(text("UPDATE ops.case SET status='verification_blocked' WHERE id=:id"),
                                       {"id": pending_id})

@@ -92,6 +92,7 @@ async def test_postgres_review_audit_learning_and_publication():
     from app.models.claims import Case, Claim, RoutingOutbox
     from verification_learning.persistence import audit_status, publish_instructions
 
+    os.environ['CLAIMFORGE_REVIEW_TRANSPORT'] = 'local'
     if os.getenv('CLAIMFORGE_INTEGRATION_TESTS') != '1':
         pytest.skip('Requires a migrated disposable PostgreSQL stack')
     engine = build_engine(Settings())

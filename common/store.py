@@ -96,6 +96,19 @@ class Store:
                 "SELECT id FROM tasks WHERE state='queued' OR (state='running' AND lease<=?)",
                 (time.time(),))]
 
+    def status(self, limit=8):
+        """Aggregate task counts and the most recently active tasks (no document or patient text)."""
+        with self.connect() as db:
+            counts = {row["state"]: row["n"] for row in db.execute(
+                "SELECT state, COUNT(*) AS n FROM tasks GROUP BY state")}
+            rows = db.execute("SELECT id,state,payload FROM tasks ORDER BY lease DESC LIMIT ?", (limit,)).fetchall()
+        recent = []
+        for row in rows:
+            env = json.loads(row["payload"]).get("env", {})
+            recent.append({"task_id": row["id"], "state": row["state"], "case_id": env.get("case_id"),
+                           "skill": env.get("task_type")})
+        return {"counts": counts, "recent": recent}
+
     def acquire(self, task_id, ttl):
         owner = uuid4().hex
         now = time.time()

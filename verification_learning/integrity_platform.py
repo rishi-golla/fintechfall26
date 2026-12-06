@@ -153,7 +153,8 @@ class Critic:
         eligible = {
             "appeal": {"improper_denial", "underpayment"},
             "payment_dispute": {"underpayment"},
-            "corrected_claim": {"improper_denial", "underpayment"},
+            "corrected_claim": {"improper_denial", "underpayment", "lab_billing_error"},
+            "bill_secondary": {"eligibility_issue"},
         }.get(proposal.action, set())
         delta = (proposal.draft or {}).get("delta", [])
         corrected_lines = {item.get("claim_line_id") for item in delta if isinstance(item, dict)}
@@ -226,7 +227,16 @@ class Validator:
         recomputed = sources.get("recomputed_lines", {})
         for finding in supporting:
             if finding.kind not in {"underpayment", "overpayment"}:
-                if finding.kind == "improper_denial":
+                support = sources.get("denial_support", {}).get(finding.claim_line_id)
+                if finding.kind == "improper_denial" and support is not None:
+                    valid = bool(support.get("supported"))
+                    if "amount_usd" in support:
+                        valid = valid and finding.amount_usd == _decimal(support["amount_usd"])
+                    checks.append(Check(
+                        f"V-01:{finding.claim_line_id}", f"Improper denial is supported by {support['basis']}",
+                        valid, expected=f"stored {support['basis']} record that predates the denial",
+                        actual=support))
+                elif finding.kind == "improper_denial":
                     authorization = sources.get("authorizations", {}).get(finding.claim_line_id, {})
                     valid = bool(authorization.get("on_file") and authorization.get("valid_on_dos"))
                     if "amount_usd" in authorization:
@@ -249,7 +259,8 @@ class Validator:
         eligible = {
             "appeal": {"improper_denial", "underpayment"},
             "payment_dispute": {"underpayment"},
-            "corrected_claim": {"improper_denial", "underpayment"},
+            "corrected_claim": {"improper_denial", "underpayment", "lab_billing_error"},
+            "bill_secondary": {"eligibility_issue"},
         }.get(proposal.action, set())
         delta = (proposal.draft or {}).get("delta", [])
         changed_lines = {item.get("claim_line_id") for item in delta if isinstance(item, dict)}

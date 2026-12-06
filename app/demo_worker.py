@@ -1,0 +1,104 @@
+"""Bounded startup intake and supervised continuous processing for the local demo."""
+import asyncio
+import json
+import logging
+import os
+
+from sqlalchemy import text
+
+log = logging.getLogger('uvicorn.error')
+
+
+async def stream_claims(engine, stop):
+    """Trickle claims in one at a time so the agents always have live work (bounded by a claim cap)."""
+    import time
+    from sqlalchemy import func, select
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+    from app.models.claims import Claim
+    from sim.extended import generate_extended
+    from ingest.pipeline import ingest, screen_event
+    interval = max(1.0, float(os.getenv('CLAIMFORGE_STREAM_INTERVAL', '3')))
+    cap = int(os.getenv('CLAIMFORGE_STREAM_MAX_CLAIMS', '1000'))
+    while not stop.is_set():
+        # One full scenario cycle per seed (60 claims) so the mix stays realistic; each seed has new IDs.
+        seed = int(time.time()) % 2_000_000_000
+        import random
+        events = list(generate_extended(60, seed))
+        # Mix scenarios instead of emitting them in a block, and keep only some clean claims
+        # (they create no cases), so agents see steady work.
+        work = [e for e in events if any(k['expected_action'] != 'no_action' for k in e['answer_key'])]
+        clean = [e for e in events if e not in work][::4]
+        events = work + clean
+        random.Random(seed).shuffle(events)
+        for event in events:
+            if stop.is_set():
+                return
+            try:
+                async with async_sessionmaker(engine)() as session:
+                    total = await session.scalar(select(func.count()).select_from(Claim))
+                if total < cap:
+                    labels = event.pop('answer_key')
+                    await ingest(engine, event, labels)
+                    await screen_event(engine, event)
+                    log.info(json.dumps({'event': 'stream_claim', 'claim_id': event['claim_id'], 'total': total + 1}))
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                log.error(json.dumps({'event': 'stream_failed', 'error': type(exc).__name__}))
+            try:
+                await asyncio.wait_for(stop.wait(), interval)
+            except asyncio.TimeoutError:
+                pass
+
+
+async def run_demo_worker(engine, stop):
+    children = []
+    try:
+        while not stop.is_set():
+            try:
+                async with engine.connect() as connection:
+                    ready = await connection.scalar(text("SELECT to_regclass('ops.proposal_review') IS NOT NULL"))
+                if ready:
+                    break
+            except Exception as exc:
+                log.warning('Demo database unavailable: %s', type(exc).__name__)
+            await asyncio.sleep(5)
+        if stop.is_set():
+            return
+        if os.getenv('CLAIMFORGE_DEMO_AUTOSTART', 'false').lower() == 'true':
+            from sim.extended import generate_extended
+            from ingest.pipeline import ingest, screen_event
+            count = min(500, max(1, int(os.getenv('CLAIMFORGE_DEMO_COUNT', '20'))))
+            seed = int(os.getenv('CLAIMFORGE_DEMO_SEED', '42'))
+            for event in generate_extended(count, seed):
+                try:
+                    labels = event.pop('answer_key')
+                    created = await ingest(engine, event, labels)
+                    await screen_event(engine, event)
+                    log.info(json.dumps({'event':'claim_ingested' if created else 'claim_replayed', 'claim_id':event['claim_id']}))
+                except Exception as exc:
+                    log.error(json.dumps({'event':'demo_intake_failed','claim_id':event['claim_id'],'error':type(exc).__name__}))
+        if os.getenv('CLAIMFORGE_ROUTER_AUTOSTART', 'false').lower() == 'true':
+            from router.main import dispatch
+            from ingest.worker import run
+
+            async def supervise(name, operation):
+                while not stop.is_set():
+                    try:
+                        await operation()
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        log.error(json.dumps({'event':name + '_failed','error':type(exc).__name__}))
+                        await asyncio.sleep(10)
+                    await asyncio.sleep(2)
+
+            children = [asyncio.create_task(supervise('intake', lambda: run(once=True))),
+                        asyncio.create_task(supervise('dispatch', lambda: dispatch(engine, limit=20)))]
+            if os.getenv('CLAIMFORGE_DEMO_STREAM', 'false').lower() == 'true':
+                children.append(asyncio.create_task(stream_claims(engine, stop)))
+            await stop.wait()
+    finally:
+        for task in children:
+            task.cancel()
+        await asyncio.gather(*children, return_exceptions=True)

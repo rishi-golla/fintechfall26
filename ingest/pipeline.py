@@ -5,6 +5,7 @@ import json
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.models.claims import (
@@ -24,7 +25,7 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-async def ingest(engine, raw):
+async def ingest(engine, raw, answer_key=None):
     event = IntakeEnvelope.model_validate(raw)
     data = event.model_dump(mode="json")
     # Transport IDs/timestamps don't change the content identity.
@@ -101,6 +102,17 @@ async def ingest(engine, raw):
                 )
                 .on_conflict_do_nothing()
             )
+        # Labels live in a separately permissioned schema and are excluded from
+        # the IntakeEnvelope sent to agents.
+        for label in (answer_key or []):
+            await session.execute(text("""INSERT INTO answer_key.planted_issue
+                (claim_id,scenario,claim_line_id,scenario_code,expected_kind,expected_action,expected_recovery)
+                VALUES (:claim_id,:scenario,:line,:code,:kind,:action,:recovery)
+                ON CONFLICT (claim_id,scenario) DO NOTHING"""),
+                {"claim_id": payload.id, "scenario": label["scenario"], "line": label["claim_line_id"],
+                 "code": label["scenario_code"], "kind": label["expected_kind"],
+                 "action": label["expected_action"], "recovery": label["expected_recovery"]})
+    print(json.dumps({"event":"claim_ingested","claim_id":payload.id}), flush=True)
     return True
 
 

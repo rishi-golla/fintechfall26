@@ -77,7 +77,8 @@ class Coverage(ClaimAgent):
                     line["id"], "eligibility_issue", "Coverage or payer order differs on the date of service.",
                     actual={"payer_order": order.get("payer_order"), "payer_id": order.get("payer_id")},
                     policy_refs=order.get("policy_refs") or policy_refs, evidence_refs=evidence_refs, amount_usd=amount,
-                    workings={"recovery": recovery} if amount else {}))
+                    workings={**({"recovery": recovery} if amount else {}),
+                              "content_hashes": order.get("content_hashes", {})}))
                 outcome = "not_covered"
             if dx.get("covered") is False and line_carc == "50":
                 child = await run.delegate("gather_evidence", evidence_env)
@@ -92,7 +93,8 @@ class Coverage(ClaimAgent):
                                 approved.append(delta)
                 findings.append(run.finding(
                     line["id"], "correct_denial", "The submitted diagnoses do not satisfy the coverage rule.",
-                    policy_refs=dx.get("policy_refs") or policy_refs))
+                    policy_refs=dx.get("policy_refs") or policy_refs, evidence_refs=dx.get("evidence_refs", []),
+                    workings={"content_hashes": dx.get("content_hashes", {})}))
                 outcome = "not_covered"
             if auth and policy["authorization_required"] and line_carc in {"15", "197"} and line["cpt"] == subject["cpt"]:
                 if auth["on_file"] and auth["valid_on_dos"]:
@@ -161,7 +163,7 @@ class Audit(ClaimAgent):
             selected_tools = await run.choose_tools(offered, stage=line_id, required=sorted(required))
             results = {name: selected_tools.get(name, []) for name in audit_tool_names}
             variance = next(iter(results["recompute_line"]), {})
-            if variance:
+            if variance.get("workings"):
                 values = variance["workings"]
                 verified_variance(values)
                 if values.get("dos") and values["dos"] != subject["dos"]:
@@ -178,12 +180,17 @@ class Audit(ClaimAgent):
                     evidence_refs=variance.get("evidence_refs", []), policy_refs=variance.get("policy_refs", [])))
             if duplicate.get("duplicate"):
                 findings.append(run.finding(line_id, "lab_billing_error", "Duplicate billing found.",
-                                            evidence_refs=duplicate.get("evidence_refs", [])))
+                                            evidence_refs=duplicate.get("evidence_refs", []),
+                                            workings={"content_hashes": duplicate.get("content_hashes", {})}))
             if mue.get("exceeded") or any(pair["incorrect_bundling"] for pair in pairs):
                 findings.append(run.finding(line_id, "coding_edit", "PTP or MUE check flagged a coding discrepancy.",
                                             policy_refs=mue.get("policy_refs", []),
                                             evidence_refs=mue.get("evidence_refs", []) +
-                                            [ref for pair in pairs for ref in pair.get("evidence_refs", [])]))
+                                            [ref for pair in pairs for ref in pair.get("evidence_refs", [])],
+                                            workings={"content_hashes": {
+                                                **mue.get("content_hashes", {}),
+                                                **{k: v for pair in pairs
+                                                   for k, v in pair.get("content_hashes", {}).items()}}}))
             for remit in results["reconcile_remit"]:
                 discrepancies = [item for item in remit["discrepancies"]
                                  if item["claim_line_id"] == line_id and item.get("actual") != item.get("expected")]
@@ -341,7 +348,7 @@ REASONS = {
     "coverage": {"15", "31", "coverage", "eligibility", "missing_auth", "authorization", "medical_necessity", "197", "27", "22", "50",
                  "r-05", "r-06", "r-09"},
     "audit": {"audit", "underpayment", "overpayment", "duplicates", "coding_edit", "mue", "bundling", "18", "97",
-              "r-02", "r-04", "r-05", "r-06", "r-07", "r-08", "15", "197", "29", "50",
+              "r-01", "r-10", "r-11", "r-02", "r-04", "r-05", "r-06", "r-07", "r-08", "15", "197", "29", "50",
               "missing_auth", "authorization", "timely_filing", "remittance"},
     "evidence": {"evidence", "documentation", "timely_filing", "29", "r-04", "r-05", "r-06", "r-07", "r-08", "abn", "50"},
 }

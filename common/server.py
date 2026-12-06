@@ -33,6 +33,7 @@ from common.controls import validate_proposal_total
 from common.envelope import DelegationMeta, ResultArtifact, TaskEnvelope
 from common.investigation import Audit, Coverage, Evidence, Resolution
 from common.policy_refs import validate_policy_references
+from common.review_agents import CriticAgent, ValidatorAgent
 from common.provider import OpenAIProvider, trace
 from common.runtime import ClaimAgent, Park, Refused, Run, guard, stable_id
 from common.store import LeaseLost, Store
@@ -40,7 +41,8 @@ from common.tools import ClaimsAPI
 from common.wire import get_task
 
 logger = logging.getLogger(__name__)
-AGENTS = {"coverage": Coverage, "audit": Audit, "evidence": Evidence, "resolution": Resolution}
+AGENTS = {"coverage": Coverage, "audit": Audit, "evidence": Evidence, "resolution": Resolution,
+          "validator": ValidatorAgent, "critic": CriticAgent}
 STATES = {
     "queued": ("SUBMITTED", "queued"), "running": ("WORKING", "investigating"),
     "parked": ("INPUT_REQUIRED", None), "completed": ("COMPLETED", "proposed"),
@@ -288,6 +290,10 @@ def create_app(name):
         data["capabilities"] = {"streaming": False, "pushNotifications": False}
         return JSONResponse(data)
 
+    async def status(request):
+        store = request.app.state.runtime.store
+        return JSONResponse({"agent": name, **await store.call(store.status)})
+
     async def jsonrpc(request):
         supervisor = request.app.state.runtime
         store = supervisor.store
@@ -388,6 +394,7 @@ def create_app(name):
                              "error": {"code": error_code, "message": message, "data": {"code": code}}})
 
     return Starlette(routes=[Route("/.well-known/agent-card.json", get_card),
+                             Route("/status", status),
                              Route("/", jsonrpc, methods=["POST"])], lifespan=lifespan)
 
 
