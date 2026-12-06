@@ -1,44 +1,44 @@
-# ClaimForge dashboard
+# Shared ClaimForge workspace
 
-Run from the Person 4 branch. Requires Python 3.12 and Node 24.
+Start the shared backend and migrate it from the repository root:
 
 ```sh
-python -m pip install .
-cd web
-npm ci
-npm run build
-python tests/services.py
+docker compose up --build -d
+docker compose exec backend alembic upgrade head
+docker compose --profile agents up --build -d agents
+docker compose exec backend python -m sim.main --extended --count 120 --seed 42
+docker compose exec backend python -m ingest.worker --once
+docker compose exec backend python scripts/investigate.py --case-id CASE-0042
 ```
 
-Open http://127.0.0.1:3000 for the product landing page and choose **Open workspace** to enter the claims platform at `/platform`. The launcher serves the production Next.js build
-and an isolated Claims API on loopback, loads 50,000 synthetic claims,
-and generates fresh analyst and manager credentials. Stop the process to
-discard its temporary database and start a clean run.
+Then start the frontend (Node 24):
 
-For browser acceptance checks, install the Playwright Chromium build with
-`npx playwright install chromium` and run `npm test`. Set `CHROMIUM_PATH` to a
-local Chromium executable when using a system browser. Run the tests with the
-manual demo stopped. They start an independent copy of the services.
+```sh
+cd web
+npm ci
+npm run dev
+```
 
-## Design and data
+Open http://localhost:3000/platform. The server proxy uses
+`CLAIMFORGE_API_URL` (default http://127.0.0.1:8000).
+The queue, evidence, reviews, audit status and learning publications read the
+shared PostgreSQL database. Dollar-to-cent conversion is restricted to the
+workspace projection; the canonical API remains decimal dollars.
 
-A spruce sidebar and cream work surface keep the queue readable. A warm glow
-and a serif display headline carry the reference into the overview. Amber
-marks deadlines and pending decisions. Green marks completed work.
-Money is formatted from integer cents. The six-column queue is keyboard
-navigable and uses server-side filtering, sorting, and cursor pagination.
+The old `tests/services.py` launcher remains a standalone legacy fixture. Do not
+use it to run the shared workspace. Human approvals and simulated payer actions
+from that fixture have not been ported; the shared UI does not offer them.
+Updates use polling. Run `python -m router.main` in the backend container for
+continuous dispatch and verification. Instruction changes are explicit operator
+publications through `scripts/publish_learning.py`, with recorded benchmark evidence.
 
-- Runs against the actual Claims API: queue, claim and document reads,
-  stored proposal states, approvals, review log, totals, and case routing status.
-- Demo data: all identities, tests, rates, and documents are synthetic.
-  The proposal is seeded and the payer outcome is simulated.
-- Live updates: a same-origin SSE connection invalidates TanStack Query results
-  as cases, approvals, or routing counts change. Polling resumes if the stream
-  disconnects. Review credentials stay on the server and demo role selection
-  is enabled only by the loopback demo launcher.
-- Scope: queue filters cover payer, urgency, CPT, CARC, screen reason, routing status, amount and deadline. The trace shows the stored
-  resolution handoff. Validator and Critic artifacts, the detailed
-  audit chain, learning and rollback, flags, and full agent telemetry need
-  the corresponding backend APIs. The demo console runs preset synthetic cases.
+## Generate from the website
 
-See [the three-minute script](DEMO_SCRIPT.md).
+Open **Demo console**, choose 1–500 claims and a seed, then click **Generate claims**.
+The request uses the shared PostgreSQL ingestion and screening functions and stores
+supporting documents plus routing entries. The UI refreshes after completion.
+Seed 42 includes CASE-0042; repeat a seed to replay safely or use another seed for
+new records. Generation does not wait for agent investigation. Run the routing
+worker for investigations and verification to appear in the review inbox.
+This immediate browser path calls the same intake/screening logic directly;
+it does not require a separate Redis consumer to populate the queue.

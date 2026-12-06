@@ -116,3 +116,21 @@ docker compose --profile agents down
 See `web/README.md` for the standalone dashboard launcher. It uses a temporary
 SQLite database, the `app.claims` demo API, seeded proposals, and simulated payer
 results. It is not connected to the PostgreSQL/Redis backend described above.
+
+
+## Shared workspace integration
+
+Migration `0003` persists verification, audit events, benchmark evidence, and
+instruction publications. `scripts/investigate.py` now reviews completed A2A
+artifacts with Person 3's deterministic critic and validator against stored
+claim/document sources. Split line proposals retain investigator evidence hashes.
+Human/model review requirements remain visible; no verification result submits
+an appeal or records recovered money.
+
+Use `web/README.md` to launch the shared frontend. It reads PostgreSQL-backed
+workspace projections and displays verification, audit, and learning records.
+The legacy SQLite launcher and simulated human/payer workflow remain separate.
+The shared UI uses polling; it does not expose the disconnected fixture buttons.
+
+The latest dashboard integration edits have not been tested or built, at the
+user's request. Earlier passing tests do not validate these latest edits.

@@ -18,8 +18,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 from uuid import uuid4
 
-_DOC_REF = re.compile(r"^(DOC-[A-Za-z0-9_-]+)#p(\d+):(\d+)-(\d+)$")
-_CITATION = re.compile(r"(?:DOC-[A-Za-z0-9_-]+|POL-[A-Za-z0-9_-]+)#[A-Za-z0-9_.:-]+")
+_DOC_REF = re.compile(r"^((?:DOC|CON|POL)-[A-Za-z0-9_-]+)#p(\d+):(\d+)-(\d+)$")
+_CITATION = re.compile(r"(?:(?:DOC|CON|POL)-[A-Za-z0-9_-]+|POL-[A-Za-z0-9_-]+)#[A-Za-z0-9_.:-]+")
 _ALLOWED_SCOPE = frozenset({"payer_id", "cpt", "carc", "skill"})
 _ALLOWED_SOURCES = frozenset({"validator", "human", "payer_outcome"})
 _MODIFIER_SUPPORT = {"59": "distinct_specimen", "91": "repeat_test"}
@@ -229,6 +229,8 @@ class Validator:
                 if finding.kind == "improper_denial":
                     authorization = sources.get("authorizations", {}).get(finding.claim_line_id, {})
                     valid = bool(authorization.get("on_file") and authorization.get("valid_on_dos"))
+                    if "amount_usd" in authorization:
+                        valid = valid and finding.amount_usd == _decimal(authorization["amount_usd"])
                     checks.append(Check(
                         f"V-01:{finding.claim_line_id}", "Improper denial has valid authorization",
                         valid, expected="authorization on file and valid on service date",

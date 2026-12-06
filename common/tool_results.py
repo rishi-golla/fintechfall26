@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictInt, StringConstraints
 
 from common.envelope import ClaimDelta
 
-EvidenceRef = Annotated[str, StringConstraints(pattern=r"^DOC-[\w-]+#p[1-9]\d*:\d+-\d+$")]
+EvidenceRef = Annotated[str, StringConstraints(pattern=r"^(?:DOC|CON|POL)-[\w-]+#p[1-9]\d*:\d+-\d+$")]
 PolicyRef = Annotated[str, StringConstraints(pattern=r"^POL-[\w-]+#[\w.-]+$")]
 Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 Money = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
@@ -114,7 +114,7 @@ class Reconciliation(BaseModel):
 
 
 class DocumentSummary(BaseModel):
-    doc_id: Annotated[str, StringConstraints(pattern=r"^DOC-[\w-]+$")]
+    doc_id: Annotated[str, StringConstraints(pattern=r"^(?:DOC|CON|POL)-[\w-]+$")]
     kind: str
     claim_id: str | None = None
 

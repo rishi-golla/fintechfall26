@@ -154,7 +154,12 @@ async def policy_detail(policy_id: str, session: Session):
     row = await document_row(session, policy_id)
     if row.kind != "policy":
         raise HTTPException(404, "Policy not found")
-    return {**document_json(row), "sections": {"fixture": row.text}}
+    claim = ClaimPayload.model_validate((await session.get(Claim, row.claim_id)).payload)
+    from common.policy_refs import fixture_policy
+    sections = fixture_policy("POL-GS-01")["sections"]
+    kinds = sorted({kind for section in sections.values() for kind in section["finding_kinds"]})
+    return {"policy_id": row.id, "payer_id": claim.payer_id, "effective_from": "2020-01-01",
+            "sections": {"fixture": {"finding_kinds": kinds}}, "synthetic": True}
 
 
 @router.get("/tools/policy-search")

@@ -124,6 +124,19 @@ class ClaimsAPI:
         claim, remit = await asyncio.gather(
             self.request("GET", f"/claims/{claim_id}"), self.request("GET", f"/claims/{claim_id}/remits")
         )
+        if "payer_id" in claim:
+            def cents(value):
+                amount = Decimal(str(value)) * 100
+                if not amount.is_finite() or amount != amount.to_integral_value():
+                    raise ValueError("Invalid decimal dollar amount")
+                return int(amount)
+            claim = {"claim_id": claim.get("claim_id", claim.get("id")), "lines": [
+                {"id": line["id"], "paid": None if line["paid"] is None else cents(line["paid"]),
+                 "patient": cents(line["patient_responsibility"])} for line in claim["lines"]]}
+            remit = {"claim_id": remit["claim_id"], "lines": [
+                {"claim_line_id": line["claim_line_id"], "paid_cents": cents(line["paid"]),
+                 "patient_responsibility_cents": cents(line["patient_responsibility"])}
+                for line in remit["lines"]]}
         source = ClaimRemitSnapshot.model_validate(claim)
         remittance = RemitSnapshot.model_validate(remit)
         if source.claim_id != claim_id or remittance.claim_id != claim_id:

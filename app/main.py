@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.api.claims import router as claims_router
 from app.api.health import router
 from app.api.tools import router as tools_router
+from app.api.verification import router as verification_router
+from app.api.workspace import router as workspace_router
 from app.core.config import Settings
 from app.db.session import build_engine
 
@@ -16,6 +18,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config = settings if settings is not None else Settings()
         engine = build_engine(config)
         app.title = config.app_name
+        app.state.engine = engine
         app.state.session_factory = async_sessionmaker(bind=engine, expire_on_commit=False)
         try:
             yield
@@ -26,6 +29,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(router)
     application.include_router(claims_router)
     application.include_router(tools_router)
+    application.include_router(verification_router)
+    application.include_router(workspace_router)
     return application
 
 

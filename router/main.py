@@ -6,7 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import httpx
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import Settings
@@ -107,6 +107,29 @@ async def dispatch(engine, case_id=None, limit=20):
         while count < limit and await deliver_one(engine, send, case_id):
             count += 1
         await reconcile(engine, http, case_id, limit)
+    from fastapi import HTTPException
+
+    from app.api.verification import verify_case
+
+    async with async_sessionmaker(engine)() as session:
+        pending = (await session.execute(text("""SELECT r.case_id FROM ops.routing_outbox r
+            LEFT JOIN ops.verification v ON v.task_id=r.task_id
+            JOIN ops.case c ON c.id=r.case_id
+            WHERE r.task_state='TASK_STATE_COMPLETED' AND v.task_id IS NULL AND c.status != 'verification_blocked'
+            AND (CAST(:case_id AS text) IS NULL OR r.case_id=:case_id) ORDER BY r.id LIMIT :limit"""),
+            {"case_id": case_id, "limit": limit})).scalars().all()
+        for pending_id in pending:
+            try:
+                await verify_case(session, pending_id)
+                await session.commit()
+            except HTTPException as exc:
+                await session.rollback()
+                # Do not let a completed but invalid artifact starve other reviews.
+                await session.execute(text("UPDATE ops.case SET status='verification_blocked' WHERE id=:id"),
+                                      {"id": pending_id})
+                await session.execute(text("UPDATE ops.routing_outbox SET last_error=:error WHERE case_id=:id"),
+                                      {"id": pending_id, "error": str(exc.detail)})
+                await session.commit()
     return count
 
 

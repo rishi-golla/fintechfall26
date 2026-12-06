@@ -8,6 +8,7 @@ import time
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.api.verification import verify_case
 from app.core.config import Settings
 from app.db.session import build_engine
 from app.models.claims import Case, RoutingOutbox
@@ -34,6 +35,9 @@ async def main(case_id, timeout=120):
                     )
                     if result.get("errors"):
                         raise RuntimeError("Investigation completed with errors")
+                    review = await verify_case(session, case_id)
+                    await session.commit()
+                    print(json.dumps({"verification": review}, indent=2))
                     return result
             await asyncio.sleep(0.25)
         raise TimeoutError("No completed investigation; inspect agent logs and /cases/{id}")

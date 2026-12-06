@@ -1,28 +1,191 @@
-Run from fintechfall26; keep your existing .env.
+CLAIMFORGE: RUNNING THE SHARED DEMO
+==================================
 
+WHAT IS A COMPOSE PROJECT?
+Docker Compose manages a group of related containers, networks, and storage
+volumes as one project. Our compose.yaml defines PostgreSQL (db), Redis,
+the backend API, and the agents service.
+
+When run from this repository, the project name normally defaults to
+fintechfall26. An explicit -p option or COMPOSE_PROJECT_NAME can override it.
+Different project names use separate containers and volumes, though published
+host ports can still conflict. Use the same project name consistently.
+
+PREREQUISITES
+- Open Docker Desktop and wait for Engine running.
+- Use the integrate branch with the shared-workspace changes.
+- Keep your existing .env in the repository root.
+- Install Node.js 24 and npm for the frontend.
+- Stop the old standalone launcher (python tests/services.py) if running.
+  It uses a separate SQLite demo and may occupy ports 8000 and 3000.
+- These latest frontend integration changes have not been tested or built.
+
+NORMAL STARTUP: TWO TERMINALS
+============================
+
+TERMINAL 1: BACKEND, DATABASE, AND AGENTS
+
+cd /Users/thomasle/fintech/fintechfall26
 docker compose up --build -d
 docker compose exec backend alembic upgrade head
-
-Original intake/replay demo (no fake dispatch):
-docker compose exec backend python scripts/demo.py --count 500
-
-Integrated hero with stored documents and real A2A HTTP:
 docker compose --profile agents up --build -d agents
+
+What these commands do:
+- Build/start the backend, PostgreSQL, and Redis in the background.
+- Apply pending database migrations, including the verification/learning tables.
+  Running upgrade head again when already up to date is fine.
+- Start the A2A agent services. The agents profile enables this optional service.
+
+Now start the continuous dispatch and verification worker:
+
+docker compose exec backend python -m router.main --limit 20
+
+Leave this command running in Terminal 1. It checks queued cases, dispatches
+bounded batches to Resolution, polls results, and runs independent verification.
+Starting the agents alone does not start this worker. Start only one copy for
+the usual demo. Ctrl+C stops the worker but leaves the Docker services running.
+
+TERMINAL 2: FRONTEND
+
+cd /Users/thomasle/fintech/fintechfall26/web
+npm ci
+npm run dev
+
+npm ci installs dependencies from the lockfile. It is needed on first setup
+and when dependencies change; you can skip it on ordinary later starts.
+Leave npm run dev running. Open:
+
+http://localhost:3000/platform
+
+The frontend proxy uses http://127.0.0.1:8000 by default. If you deliberately
+change the backend address, set CLAIMFORGE_API_URL for the frontend server.
+
+GENERATE CLAIMS ON THE WEBSITE
+=============================
+1. Open Demo console: http://localhost:3000/demo
+2. Choose 1-500 claims and a dataset seed.
+3. Click Generate claims and wait for the result.
+4. Open Claims queue to see flagged cases.
+
+Seed 42 includes CASE-0042 / CLM-10423, the featured investigation.
+Repeating a seed reuses existing claims without duplicating them. Increasing
+the count with the same seed adds the remaining records. Choose another seed
+for a separate dataset. Clean claims are saved but do not appear as flagged
+cases in the queue; the overview still counts them.
+
+The website calls the shared PostgreSQL ingestion and screening functions
+immediately. You do not need to run ingest.worker separately for website
+creation. The continuous router worker from Terminal 1 handles the next stage.
+Generation success means saved and screened, not investigation complete.
+
+WALK THROUGH THE RESULTS
+========================
+- Overview: shared database totals.
+- Claims queue: flagged claims and filters.
+- Open a case: claim lines, screening findings, and stored evidence.
+- Agent trace: dispatch/task information.
+- Review tab or Review inbox: persisted independent verification results.
+- Audit trail: the featured case's verification-event integrity status.
+- Learning: stored benchmark decisions and instruction publications.
+
+The frontend polls every five seconds. Refreshing the page reloads data; it
+does not delete it. A review may be unavailable while the case is still queued
+or investigating. Missing evidence or failed checks can block/reject a case.
+
+The featured case is intended to propose $5,458.12 in recovery. Person 2 may
+split this into an appeal and a payment dispute. Person 3 checks the proposals
+against stored sources. Needs review is expected when independent model review
+or human review is outstanding. It does not mean approved or money recovered.
+
+Human approval and payer submission are not connected to this shared UI yet.
+Recovered money therefore remains zero. Learning publications are empty until
+an operator explicitly supplies benchmark evidence and publishes an accepted
+instruction patch; generating a claim does not automatically change prompts.
+
+OPTIONAL: GENERATE FROM THE TERMINAL INSTEAD
+==========================================
+Run these from the repository root in a free terminal, instead of generating
+from the website. This path uses the Redis ingestion worker:
+
 docker compose exec backend python -m sim.main --extended --count 120 --seed 42
 docker compose exec backend python -m ingest.worker --once
+
+To investigate just the featured case, use this INSTEAD OF the continuous
+router command (or stop that command with Ctrl+C first):
+
 docker compose exec backend python scripts/investigate.py --case-id CASE-0042
 
-Open http://localhost:8000/docs
-GET /claims/CLM-10423
-GET /claims/CLM-10423/documents
-GET /cases/CASE-0042
-GET /metrics/overview
+It prints the actual investigation and independent verification results.
+It does not investigate every generated case.
 
-Tests:
-docker compose exec backend pytest -q -p no:cacheprovider
-docker compose exec backend ruff check --no-cache .
+The original intake/replay-only demo remains available:
 
-Stop all services, preserving volumes:
+docker compose exec backend python scripts/demo.py --count 500
+
+That original generator does not supply the extended supporting documents.
+Use the website or --extended for the stored-evidence investigation demo.
+
+INSPECT THE API / TROUBLESHOOT
+=============================
+API explorer: http://localhost:8000/docs
+Claim: http://localhost:8000/claims/CLM-10423
+Documents: http://localhost:8000/claims/CLM-10423/documents
+Case and investigation: http://localhost:8000/cases/CASE-0042
+Verification: http://localhost:8000/cases/CASE-0042/verification
+Audit: http://localhost:8000/cases/CASE-0042/audit
+
+From the repository root:
+
+docker compose --profile agents ps
+docker compose logs --tail 50 backend agents
+
+If Docker is unresponsive, stop and fix/restart Docker Desktop before retrying.
+If a command or page fails, keep the error text for diagnosis.
+Do not reset the database merely to troubleshoot an error.
+
+AFTER CODE CHANGES
+==================
+Stop the continuous router with Ctrl+C, then rerun the backend startup commands
+above (including --build and migrations). Restart the router afterward.
+The frontend development server normally reloads source changes automatically.
+Restart npm run dev after changing its environment variables.
+
+STOP WITHOUT DELETING DATA
+==========================
+- Ctrl+C in Terminal 1 to stop the router worker.
+- Ctrl+C in Terminal 2 to stop the frontend.
+- From the repository root:
+
 docker compose --profile agents down
 
-See FINAL_DEMO.md for limitations, migrations, compatibility, and test isolation.
+This preserves PostgreSQL, Redis, and agent task history. Keep Docker Desktop
+open while running the demo. No Python virtual environment activation is needed
+for the Docker commands.
+
+NEXT TIME
+=========
+Repeat the normal startup steps. npm ci can be skipped if dependencies have not
+changed. You can omit --build if the backend code/image has not changed.
+Previously generated claims and investigations remain until you delete data.
+
+FRESH DEMO / DELETION
+====================
+The following is your existing deletion section. It is separate from normal
+startup: --volumes permanently deletes this Compose project's PostgreSQL data,
+Redis messages, and agent task history, including audit/learning records.
+Stop the worker first. After resetting, refresh the frontend and generate again.
+Source code and .env are not deleted.
+
+cd fintechfall26
+
+stop services and delete their saved data
+docker compose --profile agents down --volumes
+
+Start an empty database and backend
+docker compose up --build -d
+
+Recreate the database tables
+docker compose exec backend alembic upgrade head
+
+Start agents with empty task history
+docker compose --profile agents up --build -d agents

@@ -1,26 +1,31 @@
 import type { NextRequest } from "next/server";
 
-const reads = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents|\/remits)?|workspace\/(overview|routing\/CASE-[A-Za-z0-9-]+)|reviews\/PROP-0042|stream)$/;
-const writes = /^(reviews\/PROP-0042\/decision|payer-sim\/submissions|demo\/scenarios)$/;
+const legacyReads = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents|\/remits)?|workspace\/(overview|routing\/CASE-[A-Za-z0-9-]+)|reviews\/PROP-0042|stream)$/;
+const writes = /^workspace\/generate$/;
 type Context = { params: Promise<{path:string[]}> };
 
 async function proxy(request: NextRequest, context: Context) {
   const path = (await context.params).path.join("/");
   const isWrite = request.method === "POST";
-  if (!(isWrite ? writes : reads).test(path)) {
+  if (!(isWrite ? writes.test(path) : (legacyReads.test(path) || /^(cases\/CASE-[A-Za-z0-9-]+\/(verification|audit)|workspace\/(reviews|learning))$/.test(path)))) {
     return Response.json({detail:"Unknown workspace endpoint"}, {status:404});
   }
-  // Demo authorization applies only to a loopback deployment with an explicit operator opt-in.
+  // Mutations are local synthetic generation only; reject cross-origin browser requests.
+  if (isWrite && request.headers.get("origin") && request.headers.get("origin") !== request.nextUrl.origin) {
+    return Response.json({detail:"Cross-origin generation is not allowed"}, {status:403});
+  }
+  // Legacy review-role credentials are not used for synthetic generation.
   const role = request.headers.get("x-demo-role");
   const configured = process.env.CLAIMFORGE_ENABLE_DEMO_ROLES === "1";
-  if ((isWrite || path.startsWith("reviews/")) && (!configured || (role !== "analyst" && role !== "manager"))) {
+  if ((path !== "workspace/generate" && (isWrite || path.startsWith("reviews/"))) && (!configured || (role !== "analyst" && role !== "manager"))) {
     return Response.json({detail:"Enable demo roles in the local workspace configuration"}, {status:403});
   }
   const token = configured && role === "analyst" ? process.env.CLAIMFORGE_DEMO_ANALYST :
                 configured && role === "manager" ? process.env.CLAIMFORGE_DEMO_MANAGER : undefined;
   const base = process.env.CLAIMFORGE_API_URL ?? "http://127.0.0.1:8000";
   try {
-    const upstream = await fetch(base + "/" + path + request.nextUrl.search, {
+    const upstreamPath = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+)$/.test(path) ? "workspace/" + path : path;
+    const upstream = await fetch(base + "/" + upstreamPath + request.nextUrl.search, {
       method: request.method, cache:"no-store", signal: request.signal,
       headers: {"Content-Type":"application/json", ...(token ? {Authorization:"Bearer "+token} : {})},
       body: isWrite ? await request.text() : undefined,

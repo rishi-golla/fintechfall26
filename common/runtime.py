@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 import time
 from collections.abc import Awaitable, Callable
 from hashlib import sha256
@@ -276,7 +277,7 @@ class ClaimAgent:
         memories = []
         permitted = set()
         status = {}
-        if not fixture_mode() and self.name in {"coverage", "audit", "evidence", "resolution"}:
+        if (not fixture_mode() or os.getenv("CLAIMFORGE_TOOL_SOURCE") == "api") and self.name in {"coverage", "audit", "evidence", "resolution"}:
             active = await self.learning_context(f"/learning/instructions/{self.name}")
             status["instructions"] = "active" if active else "local"
             if active:

@@ -1,4 +1,5 @@
 """Resolve cited policy sections independently of investigation tool responses."""
+import os
 from datetime import date
 from typing import Annotated
 
@@ -68,6 +69,9 @@ async def validate_policy_references(api, env, findings, load=None):
 
         async def fetch_claim():
             raw = await api.request("GET", f"/claims/{claim_id}")
+            if "payer_id" in raw:
+                raw = {**raw, "claim_id": raw.get("claim_id", raw.get("id")),
+                       "payer": raw["payer_id"], "dos": raw.get("service_date") or raw["submitted_at"][:10]}
             return ClaimPolicyContext.model_validate(raw).model_dump(mode="json")
 
         raw = await load("policy_claim_context", fetch_claim) if load else await fetch_claim()
@@ -83,7 +87,7 @@ async def validate_policy_references(api, env, findings, load=None):
             policy_id, section_id = adapter.validate_python(reference).split("#", 1)
             if policy_id not in catalog:
                 async def fetch(pid=policy_id):
-                    if fixture_mode():
+                    if fixture_mode() and os.getenv("CLAIMFORGE_TOOL_SOURCE", "fixture") == "fixture":
                         return fixture_policy(pid)
                     raw = await api.request("GET", f"/policies/{pid}")
                     return PolicyRecord.model_validate(raw).model_dump(mode="json")

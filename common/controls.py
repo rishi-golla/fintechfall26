@@ -31,7 +31,7 @@ def verify_financial_result(result):
 
 
 def citation_query(doc, ref):
-    match = re.fullmatch(r"(DOC-[\w-]+)#p([1-9]\d*):(\d+)-(\d+)", ref)
+    match = re.fullmatch(r"((?:DOC|CON|POL)-[\w-]+)#p([1-9]\d*):(\d+)-(\d+)", ref)
     if not match or match[1] != doc["doc_id"]:
         raise ValueError("Invalid document reference")
     text = doc["text"]

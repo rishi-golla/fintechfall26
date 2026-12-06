@@ -557,6 +557,15 @@ class Resolution(ClaimAgent):
             next_steps.append("Manager approval required after analyst approval (P-003).")
         if len(grouped) > 1:
             next_steps.append("Separate line actions require coordinated independent review.")
+        hashes = {}
+        observations = [child.evidence_hashes for child in children if not isinstance(child, TaskError)]
+        observations.extend(item.workings.get("content_hashes", {}) for item in findings)
+        for observed in observations:
+            for ref, digest in observed.items():
+                if ref in hashes and hashes[ref] != digest:
+                    raise ValueError("Conflicting investigator evidence hashes")
+                hashes[ref] = digest
         return run.result("proposed", findings, errors=errors, proposal=proposal, recommended_next=next_steps,
+                          evidence_hashes=hashes,
                           evidence_refs=[ref for child in children if not isinstance(child, TaskError)
                                          for ref in child.evidence_refs])
