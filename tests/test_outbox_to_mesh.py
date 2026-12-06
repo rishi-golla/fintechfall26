@@ -3,16 +3,16 @@ from decimal import Decimal
 from functools import partial
 
 import httpx
+from test_mesh import mesh, wait_for  # noqa: F401
 
 from app.claims.load import load
 from app.claims.store import execute, session, sqlite_db
 from app.claims.worker import deliver_one
 from common.envelope import TaskEnvelope
 from router.dispatch import dispatch
-from test_mesh import mesh, wait_for  # noqa: F401
 
 
-def test_screened_hero_reaches_proposal(mesh):
+def test_screened_hero_reaches_proposal(mesh):  # noqa: F811 -- imported pytest fixture
     folder, *_ = mesh
     factory = partial(sqlite_db, folder / "claims.db")
     load(factory, 1, 42)

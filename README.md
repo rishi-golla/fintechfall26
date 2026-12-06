@@ -4,6 +4,15 @@ ClaimForge investigates denied and underpaid laboratory insurance claims. It che
 billing records and supporting documents, then prepares evidence-backed proposals for independent
 review and human approval.
 
+## Integrated backend and agents
+
+See [FINAL_DEMO.md](FINAL_DEMO.md) for the PostgreSQL/Redis pipeline and real A2A
+transport with deterministic agents reading stored data. Run Alembic migrations
+before generating data. The active API is `app.main:app` with `app/api/claims.py`;
+the older `app/claims` SQLite demo is retained as an isolated regression fixture.
+
+## Standalone fixture mesh (hardcoded tool responses)
+
 Person 2 built the shared Agent-to-Agent (A2A) runtime and the four investigation agents.
 Resolution coordinates Coverage, Audit and Evidence. Each agent runs as a separate HTTP service.
 The same workflow runs offline with synthetic fixtures or connects to team services in live mode.

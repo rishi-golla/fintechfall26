@@ -328,8 +328,10 @@ class Evidence(ClaimAgent):
 
     @property
     def api_fixture(self):
+        import os
+
         from common.config import fixture_mode
-        return fixture_mode()
+        return fixture_mode() and os.getenv("CLAIMFORGE_TOOL_SOURCE", "fixture") == "fixture"
 
 
 SPECIALISTS = {

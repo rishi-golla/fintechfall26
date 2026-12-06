@@ -45,11 +45,17 @@ if __name__ == "__main__":
     parser.add_argument("--sqlite", help="Local demo database path. Default: configured PostgreSQL.")
     parser.add_argument("--count", type=int, default=50000, choices=range(1,50001), metavar="1..50000")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--hero-review", action="store_true", help="Seed the human-review demo proposal")
     parser.add_argument("--serve", action="store_true", help="Serve the read API locally after verification")
     args = parser.parse_args()
     factory = partial(sqlite_db, args.sqlite) if args.sqlite else postgres_db
     print(json.dumps(load(factory, args.count, args.seed), indent=2), flush=True)
+    if args.hero_review:
+        from .review import seed_hero_review
+        with session(factory) as db:
+            seed_hero_review(db)
     if args.serve:
         import uvicorn
+
         from .api import demo_app
         uvicorn.run(demo_app(factory), host="127.0.0.1", port=8000)

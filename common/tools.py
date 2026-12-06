@@ -52,8 +52,10 @@ class ClaimsAPI:
         self.base = os.getenv("CLAIMFORGE_API_URL", "http://127.0.0.1:8000").rstrip("/")
         self.token = os.getenv(f"CLAIMFORGE_{agent.upper()}_TOKEN", "")
 
-    async def request(self, method, path, *, params=None, data=None, key=None):
+    async def request(self, method, path, *, params=None, data=None, key=None, scope=None):
         headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        if scope:
+            headers["X-Claim-ID"] = scope
         if key:
             headers["Idempotency-Key"] = key
         attempts = 3 if method == "GET" or key else 1
@@ -84,7 +86,7 @@ class ClaimsAPI:
         for field, subject_key in (("payer", "payer_id"), ("member", "member_id"), ("dos", "dos")):
             if field in args and args[field] != env.subject.get(subject_key):
                 raise ValueError(f"Tool {field} is outside task scope")
-        if fixture_mode():
+        if fixture_mode() and os.getenv("CLAIMFORGE_TOOL_SOURCE", "fixture") == "fixture":
             from common.fixtures import tool_result
             if name == "recompute_line":
                 await asyncio.sleep(float(os.getenv("CLAIMFORGE_FIXTURE_AUDIT_DELAY", "0")))
@@ -113,8 +115,8 @@ class ClaimsAPI:
                 path = path.format(**{field: args.pop(field)})
         if name == "request_documentation":
             request_key = f"{env.case_id}:{env.claim_id}:documentation:{args['kind']}"
-            return await self.request("POST", path, data=args, key=request_key)
-        return await self.request("GET", path, params=args)
+            return await self.request("POST", path, data=args, key=request_key, scope=env.claim_id)
+        return await self.request("GET", path, params=args, scope=env.claim_id)
 
 
     async def reconcile_remittance(self, env):

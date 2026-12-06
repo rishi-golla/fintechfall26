@@ -25,6 +25,7 @@ def execute(db, sql, args=()):
 def postgres_db(settings=None):
     import psycopg
     from psycopg.rows import dict_row
+
     from app.core.config import Settings
     settings = settings or Settings()
     return psycopg.connect(dbname=settings.postgres_db, user=settings.postgres_user,
@@ -44,6 +45,7 @@ def session(factory):
 
 
 def initialize(db):
+    from .review import setup_review
     for statement in (
         """CREATE TABLE IF NOT EXISTS cf_claim (
         claim_id TEXT PRIMARY KEY, payer TEXT NOT NULL, digest TEXT NOT NULL,
@@ -59,10 +61,12 @@ def initialize(db):
         doc_id TEXT PRIMARY KEY, claim_id TEXT NOT NULL REFERENCES cf_claim, payload TEXT NOT NULL)""",
         "CREATE INDEX IF NOT EXISTS cf_document_claim ON cf_document(claim_id)",
         "CREATE INDEX IF NOT EXISTS cf_queue ON cf_case(priority, score DESC, case_id)",
+        "CREATE INDEX IF NOT EXISTS cf_risk ON cf_case(risk_cents DESC, case_id)",
         "CREATE INDEX IF NOT EXISTS cf_payer ON cf_claim(payer, claim_id)",
         "CREATE INDEX IF NOT EXISTS cf_flagged ON cf_claim(flagged, claim_id)",
     ):
         execute(db, statement)
+    setup_review(db)
 
 
 def ingest(db, claim):
