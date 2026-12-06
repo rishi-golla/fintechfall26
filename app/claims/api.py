@@ -1,10 +1,16 @@
 import json
+import sqlite3
+from datetime import date
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 
+from .review import router as review_router
 from .store import execute, session
+from .workspace import router as workspace_router
 
 router = APIRouter()
+router.include_router(review_router)
+router.include_router(workspace_router)
 
 
 @router.get("/claims")
@@ -33,11 +39,61 @@ def claim(request: Request, claim_id: str):
 
 
 @router.get("/cases")
-def cases(request: Request, limit: int = Query(50, ge=1, le=200)):
+def cases(request: Request, payer: str | None = None, priority: str | None = None,
+          cpt: str | None = None, carc: str | None = None, reason: str | None = None,
+          routing: str | None = Query(None, pattern="^(queued|assigned)$"),
+          min_cents: int | None = Query(None, ge=0), max_cents: int | None = Query(None, ge=0),
+          due_by: date | None = None, cursor: str | None = None, sort: str = Query("priority", pattern="^(priority|risk)$"),
+          limit: int = Query(50, ge=1, le=200)):
+    where, args = [], []
+    for field, value in (("c.payer", payer), ("q.priority", priority)):
+        if value is not None:
+            where.append(field + "=?")
+            args.append(value)
+    order = "q.priority, q.score DESC, q.case_id" if sort == "priority" else "q.risk_cents DESC, q.case_id"
     with session(request.app.state.claims_db) as db:
-        rows = execute(db, """SELECT case_id,claim_id,priority,score,risk_cents FROM cf_case
-                    ORDER BY priority,score DESC,case_id LIMIT ?""", (limit,)).fetchall()
-    return {"items": [dict(row) for row in rows]}
+        local = isinstance(db, sqlite3.Connection)
+        for field, value in (("cpt", cpt), ("carc", carc)):
+            if value:
+                expression = (f"SELECT 1 FROM json_each(c.payload, '$.lines') l WHERE json_extract(l.value, '$.{field}')=?"
+                              if local else f"SELECT 1 FROM jsonb_array_elements(c.payload::jsonb->'lines') AS l WHERE l->>'{field}'=?")
+                where.append(f"EXISTS ({expression})")
+                args.append(value.strip().upper())
+        if reason:
+            expression = ("SELECT 1 FROM json_each(q.reasons) r WHERE json_extract(r.value, '$.rule')=?"
+                          if local else "SELECT 1 FROM jsonb_array_elements(q.reasons::jsonb) AS r WHERE r->>'rule'=?")
+            where.append(f"EXISTS ({expression})")
+            args.append(reason.upper())
+        deadline_expr = "json_extract(c.payload, '$.deadline')" if local else "c.payload::jsonb->>'deadline'"
+        for expression, value in (("q.risk_cents>=?", min_cents), ("q.risk_cents<=?", max_cents),
+                                  (deadline_expr+"<=?", due_by.isoformat() if due_by else None)):
+            if value is not None:
+                where.append(expression)
+                args.append(value)
+        if routing:
+            where.append("o.task_id IS NULL" if routing == "queued" else "o.task_id IS NOT NULL")
+        if cursor:
+            after = execute(db, "SELECT priority,score,risk_cents FROM cf_case WHERE case_id=?", (cursor,)).fetchone()
+            if not after:
+                raise HTTPException(422, "Invalid case cursor")
+            if sort == "priority":
+                where.append("(q.priority, -q.score, q.case_id) > (?, ?, ?)")
+                args.extend((after["priority"], -after["score"], cursor))
+            else:
+                where.append("(-q.risk_cents, q.case_id) > (?, ?)")
+                args.extend((-after["risk_cents"], cursor))
+        filters = " WHERE " + " AND ".join(where) if where else ""
+        rows = execute(db, """SELECT q.case_id,q.claim_id,q.priority,q.score,q.risk_cents,
+                    q.reasons,c.payer,c.payload FROM cf_case q JOIN cf_claim c ON c.claim_id=q.claim_id
+                    JOIN cf_route o ON o.case_id=q.case_id"""
+                    + filters + " ORDER BY " + order + " LIMIT ?", (*args, limit+1)).fetchall()
+    items = []
+    for row in rows[:limit]:
+        item = dict(row)
+        item["deadline"] = json.loads(item.pop("payload"))["deadline"]
+        item["reasons"] = sorted({reason["rule"] for reason in json.loads(item["reasons"])})
+        items.append(item)
+    return {"items": items, "next_cursor": items[-1]["case_id"] if len(rows)>limit else None}
 
 
 @router.get("/cases/{case_id}")

@@ -110,3 +110,9 @@ Stop containers while preserving data:
 ```sh
 docker compose --profile agents down
 ```
+
+## Separate dashboard demo
+
+See `web/README.md` for the standalone dashboard launcher. It uses a temporary
+SQLite database, the `app.claims` demo API, seeded proposals, and simulated payer
+results. It is not connected to the PostgreSQL/Redis backend described above.
