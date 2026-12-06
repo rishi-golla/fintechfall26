@@ -1,9 +1,9 @@
-from datetime import date
-from decimal import Decimal
 import hashlib
 import sqlite3
 import tempfile
 import unittest
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from verification_learning.integrity_platform import (

@@ -60,9 +60,9 @@ def demo_app(factory):
 def remits(request: Request, claim_id: str):
     record = claim(request, claim_id)
     return {"claim_id": claim_id, "payer": record["payer"],
-            "lines": [{"claim_line_id": l["id"], "paid_cents": l["paid"],
-                       "patient_responsibility_cents": l["patient"], "carc": l["carc"]}
-                      for l in record["lines"] if l["paid"] is not None]}
+            "lines": [{"claim_line_id": line["id"], "paid_cents": line["paid"],
+                       "patient_responsibility_cents": line["patient"], "carc": line["carc"]}
+                      for line in record["lines"] if line["paid"] is not None]}
 
 
 @router.get("/claims/{claim_id}/documents")

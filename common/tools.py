@@ -1,14 +1,13 @@
 """Fixed HTTP tool routes and validated arguments shared by fixture and live execution."""
 import asyncio
+import os
 from datetime import date
 from typing import Annotated
-import os
 
-import httpx
 from pydantic import Field, StringConstraints, create_model
 
-from common.envelope import Contract
 from common.config import fixture_mode
+from common.envelope import Contract
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_.:-]{1,100}$")]
 Query = Annotated[str, StringConstraints(min_length=1, max_length=500)]
@@ -50,8 +49,10 @@ class ClaimsAPI:
         self.base = os.getenv("CLAIMFORGE_API_URL", "http://127.0.0.1:8000").rstrip("/")
         self.token = os.getenv(f"CLAIMFORGE_{agent.upper()}_TOKEN", "")
 
-    async def request(self, method, path, *, params=None, data=None, key=None):
-        headers = {"Authorization": f"Bearer {self.token}"}
+    async def request(self, method, path, *, params=None, data=None, key=None, scope=None):
+        headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        if scope:
+            headers["X-Claim-ID"] = scope
         if key:
             headers["Idempotency-Key"] = key
         response = await self.http.request(method, self.base + path, params=params, json=data,
@@ -72,7 +73,7 @@ class ClaimsAPI:
         for field, subject_key in (("payer", "payer_id"), ("member", "member_id"), ("dos", "dos")):
             if field in args and args[field] != env.subject.get(subject_key):
                 raise ValueError(f"Tool {field} is outside task scope")
-        if fixture_mode():
+        if fixture_mode() and os.getenv("CLAIMFORGE_TOOL_SOURCE", "fixture") == "fixture":
             from common.fixtures import tool_result
             if name == "recompute_line":
                 await asyncio.sleep(float(os.getenv("CLAIMFORGE_FIXTURE_AUDIT_DELAY", "0")))
@@ -82,5 +83,5 @@ class ClaimsAPI:
                 path = path.format(**{field: args.pop(field)})
         if name == "request_documentation":
             request_key = f"{env.case_id}:{env.claim_id}:documentation:{args['kind']}"
-            return await self.request("POST", path, data=args, key=request_key)
-        return await self.request("GET", path, params=args)
+            return await self.request("POST", path, data=args, key=request_key, scope=env.claim_id)
+        return await self.request("GET", path, params=args, scope=env.claim_id)

@@ -1,17 +1,16 @@
 import asyncio
 import json
-import os
 import socket
 import sqlite3
 import subprocess
 import sys
 import time
 
+import httpx
+import pytest
 from a2a.types import AgentCard
 from google.protobuf.json_format import ParseDict
-import httpx
 from pydantic import ValidationError
-import pytest
 
 from common.config import SERVICES
 from common.envelope import DelegationMeta

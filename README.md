@@ -1,6 +1,13 @@
 # ClaimForge
 
-## Run the fixture mesh
+## Integrated backend and agents
+
+See [FINAL_DEMO.md](FINAL_DEMO.md) for the PostgreSQL/Redis pipeline and real A2A
+transport with deterministic agents reading stored data. Run Alembic migrations
+before generating data. The active API is `app.main:app` with `app/api/claims.py`;
+the older `app/claims` SQLite demo is retained as an isolated regression fixture.
+
+## Standalone fixture mesh (hardcoded tool responses)
 
 Use Python 3.12. The seven processes listen on ports 9101–9107. They serve A2A 1.0 Agent Cards and JSON-RPC `SendMessage` and `GetTask`.
 

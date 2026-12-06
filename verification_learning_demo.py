@@ -1,14 +1,12 @@
 """Run the isolated ClaimForge verification and learning demonstration."""
-from datetime import date
-from decimal import Decimal
 import hashlib
 import sqlite3
 import tempfile
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from verification_learning.critic import challenge_proposal
-from verification_learning.learning import learn_from_review
-from verification_learning.models import CLAIM, Proposal as DemoProposal
 from verification_learning.integrity_platform import (
     AuditChain,
     Finding,
@@ -16,6 +14,9 @@ from verification_learning.integrity_platform import (
     Proposal,
     review_proposal,
 )
+from verification_learning.learning import learn_from_review
+from verification_learning.models import CLAIM
+from verification_learning.models import Proposal as DemoProposal
 from verification_learning.validator import verify_proposal
 
 

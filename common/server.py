@@ -1,18 +1,28 @@
 """A2A 1.x JSON-RPC service and durable execution supervisor."""
 import asyncio
-from contextlib import asynccontextmanager
-from hmac import compare_digest
 import json
 import logging
 import os
-from pathlib import Path
 import time
+from contextlib import asynccontextmanager
+from hmac import compare_digest
+from pathlib import Path
 from uuid import uuid4
 
-from a2a.helpers import new_data_artifact
-from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, Message, Role, Task, TaskState, TaskStatus
-from google.protobuf.json_format import MessageToDict, ParseDict, ParseError
 import httpx
+from a2a.helpers import new_data_artifact
+from a2a.types import (
+    AgentCapabilities,
+    AgentCard,
+    AgentInterface,
+    AgentSkill,
+    Message,
+    Role,
+    Task,
+    TaskState,
+    TaskStatus,
+)
+from google.protobuf.json_format import MessageToDict, ParseDict, ParseError
 from pydantic import ValidationError
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse

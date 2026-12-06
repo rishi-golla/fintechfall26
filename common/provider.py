@@ -1,8 +1,8 @@
 """Bounded model tool selection. Model output carries no findings or financial values."""
 import asyncio
-from contextlib import nullcontext
 import json
 import os
+from contextlib import nullcontext
 from typing import Protocol
 
 import httpx

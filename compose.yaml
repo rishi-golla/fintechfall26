@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -8,7 +8,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres16_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -18,17 +18,56 @@ services:
   backend:
     build: .
     environment:
+      CLAIMFORGE_MODE: fixture
+      CLAIMFORGE_RESOLUTION_URL: http://agents:9104
       APP_NAME: ${APP_NAME:-ClaimForge}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      REDIS_URL: redis://redis:6379/0
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
+      redis:
+        condition: service_healthy
       db:
         condition: service_healthy
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  agents:
+    profiles: ["agents"]
+    build: .
+    command: ["python", "scripts/mesh.py"]
+    environment:
+      CLAIMFORGE_MODE: fixture
+      CLAIMFORGE_TOOL_SOURCE: api
+      CLAIMFORGE_API_URL: http://backend:8000
+      CLAIMFORGE_BIND: 0.0.0.0
+      CLAIMFORGE_STATE_DIR: /state
+    volumes:
+      - agent_state:/state
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; [urllib.request.urlopen('http://127.0.0.1:'+str(p)+'/.well-known/agent-card.json', timeout=2) for p in range(9101,9108)]"]
+      interval: 5s
+      timeout: 15s
+      retries: 10
+
 volumes:
-  postgres_data:
+  agent_state:
+  redis_data:
+  postgres16_data:

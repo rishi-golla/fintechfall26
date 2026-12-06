@@ -1,50 +1,112 @@
-# Person 1 final demo
+# Integrated PostgreSQL / Redis / A2A demo
 
-Use a fresh synthetic demo database for each distinct seed or corpus size.
-For a local walkthrough with Python 3.12, FastAPI, and Uvicorn installed:
+Run from the repository root with Docker Desktop running and your existing `.env`.
+The active backend uses async SQLAlchemy and the `core`/`ops` tables. It does not
+register the older `app.claims.api` router or use its `cf_` projection tables.
+The original `app/claims` SQLite benchmark remains available for regression tests.
 
-    python -m app.claims.load --sqlite demo.db --serve
+## Upgrade and start
 
-Open http://127.0.0.1:8000/docs. Read /cases/CASE-0042, then
-/claims/CLM-10423/remits and /claims/CLM-10423/documents. The first line
-has a $5,420 authorization denial. The second line paid $61.88 against
-$100. The case totals $5,458.12. Stored monetary fields are integer cents.
-The service provides read-only synthetic records.
+```sh
+docker compose up --build -d
+docker compose exec backend alembic upgrade head
+docker compose --profile agents up --build -d agents
+```
 
-For the backend team's PostgreSQL Compose stack, configure its .env and run:
+Migration `0002` adds documents and A2A retry/result fields. It preserves existing
+claims and resets old `transport=fixture` deliveries to pending: a simulated
+receipt is not a real admission. PostgreSQL 16 continues using `postgres16_data`;
+no PostgreSQL 17 volume is opened or converted.
 
-    docker compose up -d --build
-    docker compose exec backend python -m app.claims.load
-    python -m app.claims.bench
+## Existing generator and intake replay
 
-The loader creates dedicated cf_ projection tables. It accepts normalized
-claim/remit snapshots and commits the case, rule results and outbox together.
-Replay rejects a changed snapshot at the same ID. This is a scale fixture,
-not a mutable claim lifecycle. The existing health endpoint remains available.
-To run the sender after integrating the team's agent branch and configuring
-its mesh credentials and service URLs:
+```sh
+docker compose exec backend python scripts/demo.py --count 500
+```
 
-    python -m app.claims.worker
+The original seeded generator is unchanged. The command verifies replay and leaves
+cases queued. It no longer calls a fake dispatcher. Existing fixture pointers remain
+placeholders; they are not silently converted into supporting documents.
 
-A worker locks a single eligible row, uses the team's case/version dispatch key,
-and records the returned task ID. Multiple PostgreSQL workers skip locked rows.
-The receiver must honor idempotency on retries.
+## Stored-document hero through real A2A
 
-## Verification
+```sh
+docker compose exec backend python -m sim.main --extended --count 120 --seed 42
+docker compose exec backend python -m ingest.worker --once
+docker compose exec backend python scripts/investigate.py --case-id CASE-0042
+```
 
-    python -m unittest discover -s tests
-    python -m app.claims.bench
+The extended adapter retains main's hero (`CLM-10423` / `CASE-0042`) and R-01–R-11
+scenarios. It converts integer cents to exact decimal dollars before ingestion.
+Each supplied synthetic document is stored with its text, page map, and content hash.
+Other seeds get distinct IDs. Repeating the same seed is idempotent.
 
-The benchmark runs 100 sequential loopback HTTP requests per route after
-warmup. The load run checks rule-level precision and recall against deterministic
-scenario expectations, then repeats ingest twice. In a local SQLite run,
-50,000 snapshots produced 7,506 cases and 7,506 outbox entries. All 12,512
-expected claim/rule pairs matched. This corpus covers R-01 through R-11 and
-clean paid controls; it is separate from the full scenario/decoy benchmark.
-The tests exercise the PRD hero, contract tolerance, cursor paging, history,
-conflicting replay and crash/retry with an idempotent receiver double.
+The agent profile runs seven HTTP services. Resolution delegates to Coverage, Audit,
+and Evidence using the existing A2A helper. `CLAIMFORGE_MODE=fixture` disables model
+calls, while `CLAIMFORGE_TOOL_SOURCE=api` makes those agents read the actual backend
+and its stored documents instead of the hardcoded tool-result fixture.
 
-PostgreSQL, the live agent mesh, Redis Streams, browser interaction latency,
-the full review/approval and payer flows, and the other agents' acceptance
-tests are outside the locally verified run. The queue projection currently
-supports claim ID paging and payer/flagged filters.
+The hero should return an appeal proposal for $5,458.12. This is an unapproved
+synthetic proposal, not a verified appeal or payer submission. The backend polls
+Resolution and stores its task snapshot on the routing entry, updating the case to
+`proposed`. Admission alone sets `investigating`, not `proposed`.
+
+Open http://localhost:8000/docs and inspect:
+
+- `GET /claims/CLM-10423`
+- `GET /claims/CLM-10423/remits`
+- `GET /claims/CLM-10423/documents`
+- `GET /documents/DOC-AUTH-42/content`
+- `GET /cases/CASE-0042` (dispatch state plus the stored investigation artifact)
+- `GET /metrics/overview`
+
+Repeat `scripts/investigate.py` for the same case: it should retain the same remote
+task ID. To run a continuous bounded dispatcher:
+
+```sh
+docker compose exec backend python -m router.main --limit 20
+```
+
+Failures retain queued work with exponential backoff. A crash after remote admission
+but before local commit retries the same case/version key; the receiver deduplicates.
+The poller rotates pending tasks so parked cases do not permanently starve later tasks.
+
+## Validation
+
+```sh
+docker compose exec backend pytest -q -p no:cacheprovider
+docker compose exec backend ruff check --no-cache .
+```
+
+The PostgreSQL integration tests add synthetic records and should be enabled only
+in a separate migrated development/test stack:
+
+```sh
+docker compose exec -e CLAIMFORGE_INTEGRATION_TESTS=1 backend pytest -q tests/test_backend_integration.py
+```
+
+`BACKEND_PORT` and `POSTGRES_PORT` can isolate another Compose project's host ports.
+The application still reaches `db:5432` and `redis:6379` internally.
+
+## Boundaries
+
+- Canonical money is decimal dollars. Compatibility aliases include `claim_id`,
+  `payer`, and `case_id`; amounts are not silently exposed as integer cents.
+- `/claims` accepts `after` or the older `cursor` parameter and payer/status/flagged
+  filters. These are one set of routes over one database, not two routers.
+- Tools expose explicitly synthetic policy/source behavior. This is not complete
+  clinical/reference-data coverage or production authorization. Scope checks prevent
+  accidental cross-claim tool reads, but headers are not authentication credentials.
+- Claims/remit values are still immutable fixture snapshots. Full normalized source
+  tables, policy enforcement, role isolation, SSE and answer-key evaluation remain.
+- Existing agent runtime journals remain SQLite in the persistent `agent_state` volume
+  in fixture mode. This integration does not replace Person 2's task runtime storage.
+- Person 3's verification/learning module is preserved and tested separately; it is
+  not automatically wired into the investigation approval flow by this change.
+- No model calls, human approvals, actual payer submissions, or money movement.
+
+Stop containers while preserving data:
+
+```sh
+docker compose --profile agents down
+```

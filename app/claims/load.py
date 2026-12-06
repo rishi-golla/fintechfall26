@@ -51,5 +51,6 @@ if __name__ == "__main__":
     print(json.dumps(load(factory, args.count, args.seed), indent=2), flush=True)
     if args.serve:
         import uvicorn
+
         from .api import demo_app
         uvicorn.run(demo_app(factory), host="127.0.0.1", port=8000)
