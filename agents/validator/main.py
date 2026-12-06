@@ -1,0 +1,6 @@
+from common.server import create_app, serve
+
+app = create_app("validator")
+
+if __name__ == "__main__":
+    serve("validator")

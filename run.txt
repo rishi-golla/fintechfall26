@@ -1,33 +1,28 @@
-cd fintechfall26
+Run from fintechfall26; keep your existing .env.
 
 docker compose up --build -d
 docker compose exec backend alembic upgrade head
 
+Original intake/replay demo (no fake dispatch):
 docker compose exec backend python scripts/demo.py --count 500
 
-http://localhost:8000/docs
+Integrated hero with stored documents and real A2A HTTP:
+docker compose --profile agents up --build -d agents
+docker compose exec backend python -m sim.main --extended --count 120 --seed 42
+docker compose exec backend python -m ingest.worker --once
+docker compose exec backend python scripts/investigate.py --case-id CASE-0042
 
-try:
-   GET /claims?limit=10
-   GET /claims/CLM-42-00005
-   GET /cases/CASE-42-00005
-   GET /metrics/overview
+Open http://localhost:8000/docs
+GET /claims/CLM-10423
+GET /claims/CLM-10423/documents
+GET /cases/CASE-0042
+GET /metrics/overview
 
-   Claim 00005 has an authorization denial; R-01 and R-05 should appear.
-   Dollars at risk are counted once per line even when several rules match.
+Tests:
+docker compose exec backend pytest -q -p no:cacheprovider
+docker compose exec backend ruff check --no-cache .
 
+Stop all services, preserving volumes:
+docker compose --profile agents down
 
-   Tests:
-   docker compose exec backend pytest -q -p no:cacheprovider
-   docker compose exec backend ruff check --no-cache .
-   Integration smoke check adds synthetic records; use a disposable dev stack:
-   docker compose exec backend python scripts/check_pipeline.py
-
-6. Individual pipeline commands (optional):
-   docker compose exec backend python -m sim.main --count 500 --seed 42
-   docker compose exec backend python -m ingest.worker --once
-   docker compose exec backend python -m router.main
-   Omit --once for continuous intake/screening. Use ONE worker per consumer group.
-
-docker compose down
-Do not use down -v unless erasing this stack data
+See FINAL_DEMO.md for limitations, migrations, compatibility, and test isolation.

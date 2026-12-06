@@ -1,0 +1,2 @@
+# Canonical dependencies are in pyproject.toml, including the pinned A2A SDK.
+-e .

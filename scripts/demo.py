@@ -11,7 +11,6 @@ from app.core.config import Settings
 from app.db.session import build_engine
 from app.models.claims import Case, Claim, RoutingOutbox, ScreenResult
 from ingest.worker import run
-from router.main import dispatch
 from sim.main import main as publish
 
 
@@ -51,14 +50,12 @@ async def main(count, seed):
         await run(once=True)
         after = await counts(engine)
         assert before == after, "Replay changed database counts"
-        dispatched = await dispatch(engine)
-        assert await dispatch(engine) == 0, "Fixture dispatch duplicated work"
         print(
             json.dumps(
                 {
                     "counts": after,
                     "replay_safe": True,
-                    "fixture_dispatched": dispatched,
+                    "dispatch": "not run; cases queued for A2A",
                     "elapsed_seconds": round(time.monotonic() - started, 2),
                 },
                 indent=2,

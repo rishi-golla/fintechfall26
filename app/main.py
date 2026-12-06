@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.api.claims import router as claims_router
 from app.api.health import router
+from app.api.tools import router as tools_router
 from app.core.config import Settings
 from app.db.session import build_engine
 
@@ -24,6 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application = FastAPI(title="ClaimForge", lifespan=lifespan)
     application.include_router(router)
     application.include_router(claims_router)
+    application.include_router(tools_router)
     return application
 
 

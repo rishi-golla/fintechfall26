@@ -11,12 +11,13 @@ from app.models.claims import (
     Case,
     Claim,
     ClaimLine,
+    Document,
     IntakeEvent,
     RoutingOutbox,
     ScreenResult,
 )
-from app.schemas.claims import IntakeEnvelope
-from screening.rules import VERSION, screen, total_risk
+from app.schemas.claims import ClaimPayload, IntakeEnvelope
+from screening.rules import VERSION, evaluate, total_risk
 
 
 def digest(value):
@@ -31,7 +32,13 @@ async def ingest(engine, raw):
     async with async_sessionmaker(engine)() as session, session.begin():
         existing = await session.get(IntakeEvent, event.event_id)
         if existing:
-            if existing.content_hash != content_hash:
+            previous = IntakeEnvelope.model_validate(existing.payload).model_dump(mode="json")
+            if (
+                digest(
+                    {"type": previous["type"], "history": previous["history"], "payload": previous["payload"]}
+                )
+                != content_hash
+            ):
                 raise ValueError("Event ID reused with different content")
             return False
         accepted = await session.scalar(
@@ -49,7 +56,7 @@ async def ingest(engine, raw):
             return False
         payload = event.payload
         claim = await session.get(Claim, payload.id)
-        if claim and claim.payload != data["payload"]:
+        if claim and ClaimPayload.model_validate(claim.payload).model_dump(mode="json") != data["payload"]:
             raise ValueError("Claim ID already exists with different content; update events not implemented")
         if not claim:
             await session.execute(
@@ -59,7 +66,13 @@ async def ingest(engine, raw):
                     payer_id=payload.payer_id,
                     patient_id=payload.patient_id,
                     submitted_at=payload.submitted_at,
-                    status="denied" if any(x.paid == 0 and x.carc for x in payload.lines) else "paid",
+                    status=(
+                        "pending"
+                        if any(x.paid is None for x in payload.lines)
+                        else "denied"
+                        if any(x.paid == 0 and x.carc for x in payload.lines)
+                        else "paid"
+                    ),
                     payload=data["payload"],
                 )
                 .on_conflict_do_nothing()
@@ -75,6 +88,19 @@ async def ingest(engine, raw):
                         carc=line.carc,
                     )
                 )
+        for doc in payload.documents:
+            await session.execute(
+                insert(Document)
+                .values(
+                    id=doc.doc_id,
+                    claim_id=payload.id,
+                    kind=doc.kind,
+                    text=doc.text,
+                    content_hash=hashlib.sha256(doc.text.encode()).hexdigest(),
+                    page_map=[{"page": 1, "start": 0, "end": len(doc.text)}],
+                )
+                .on_conflict_do_nothing()
+            )
     return True
 
 
@@ -109,7 +135,7 @@ async def screen_event(engine, raw):
     event = IntakeEnvelope.model_validate(raw)
     if event.history:
         return
-    findings = screen(event.payload)
+    findings, priority, score = evaluate(event.payload)
     async with async_sessionmaker(engine)() as session, session.begin():
         inserted = await session.scalar(
             insert(ScreenResult)
@@ -119,13 +145,14 @@ async def screen_event(engine, raw):
         )
         if not inserted or not findings:
             return
-        case_id = "CASE-" + event.claim_id.removeprefix("CLM-")
+        case_id = event.payload.case_id or "CASE-" + event.claim_id.removeprefix("CLM-")
         session.add(
             Case(
                 id=case_id,
                 claim_id=event.claim_id,
                 status="queued",
-                priority=1,
+                priority=priority,
+                score=score,
                 dollars_at_risk=total_risk(findings),
             )
         )

@@ -5,9 +5,11 @@ import subprocess
 import sys
 
 COMMANDS = {
+    "agents": ["docker", "compose", "--profile", "agents", "up", "--build", "-d", "agents"],
+    "investigate": ["docker", "compose", "exec", "backend", "python", "scripts/investigate.py"],
     "infra": ["docker", "compose", "up", "-d", "db", "redis"],
     "up": ["docker", "compose", "up", "--build", "-d"],
-    "down": ["docker", "compose", "down"],
+    "down": ["docker", "compose", "--profile", "agents", "down"],
     "migrate": ["docker", "compose", "exec", "backend", "alembic", "upgrade", "head"],
     "seed": ["docker", "compose", "exec", "backend", "python", "scripts/demo.py", "--count", "500"],
     "demo": ["docker", "compose", "exec", "backend", "python", "scripts/demo.py"],

@@ -1,52 +1,79 @@
-"""Fixture screening, not final adjudication. Amounts use Decimal throughout."""
+"""Canonical dollar payload -> shared PRD rule engine (integer cents)."""
 
 from decimal import Decimal
 
+from app.claims.screen import screen as screen_cents
 from app.schemas.claims import ClaimPayload
 
-VERSION = "screen-v1"
-DENIAL_CODES = {"15", "16", "18", "27", "29", "31", "50", "97", "197"}
+VERSION = "screen-v2"
+DENIAL_CODES = {"15", "16", "18", "22", "27", "29", "31", "50", "97", "197"}
+REF_FIELDS = {
+    "authorization": "authorization_ref",
+    "covered_diagnosis_on_order": "additional_diagnosis_ref",
+    "distinct_specimen": "distinct_specimen_ref",
+    "repeat_collection": "repeat_test_ref",
+    "timely_receipt": "submission_receipt_ref",
+    "secondary_coverage": "secondary_coverage_ref",
+    "contract": "contract_ref",
+}
 
 
-def screen(claim: ClaimPayload):
-    findings = []
-    partial = any(x.paid > 0 for x in claim.lines)
-    for line in claim.lines:
-        expected = max(Decimal(0), line.contract_rate * line.units - line.patient_responsibility)
-        variance = max(Decimal(0), expected - line.paid)
-        denied = line.paid == 0 and line.carc in DENIAL_CODES
-        refs = [f"LINE:{line.id}"]
-        rules = []
-        if denied:
-            rules.append("R-01")
-        if line.paid > 0 and variance > max(expected * Decimal("0.02"), Decimal(5)):
-            rules.append("R-02")
-        if denied and partial:
-            rules.append("R-03")
-        if denied and line.carc == "97" and line.distinct_specimen_ref:
-            rules.append("R-04")
-            refs.append(line.distinct_specimen_ref)
-        if denied and line.carc in {"197", "15"} and line.authorization_ref:
-            rules.append("R-05")
-            refs.append(line.authorization_ref)
-        if denied and line.carc == "50" and line.additional_diagnosis_ref:
-            rules.append("R-06")
-            refs.append(line.additional_diagnosis_ref)
-        for rule in rules:
-            findings.append(
-                {
-                    "rule": rule,
-                    "line_id": line.id,
-                    "dollars_at_risk": str(variance),
-                    "evidence_refs": refs,
-                }
-            )
-    return findings
+def cents(amount):
+    if amount is None:
+        return None
+    exact = Decimal(amount) * 100
+    if exact != exact.to_integral_value():
+        raise ValueError("Money must have at most two decimal places")
+    return int(exact)
+
+
+def legacy_snapshot(claim: ClaimPayload):
+    as_of = claim.as_of or claim.submitted_at.date()
+    # Old fixtures had no deadlines. Keep them neutral rather than inventing urgency.
+    from datetime import timedelta
+
+    return {
+        "claim_id": claim.id,
+        "member": claim.patient_id,
+        "payer": claim.payer_id,
+        "dos": str(claim.service_date or claim.submitted_at.date()),
+        "submitted": str(claim.submitted_at.date()),
+        "deadline": str(claim.filing_deadline or as_of + timedelta(days=365)),
+        "lines": [
+            {
+                "id": line.id,
+                "cpt": line.cpt,
+                "units": line.units,
+                "rate": cents(line.contract_rate),
+                "patient": cents(line.patient_responsibility),
+                "paid": cents(line.paid),
+                "carc": line.carc or "",
+                "evidence": {
+                    kind: getattr(line, field) for kind, field in REF_FIELDS.items() if getattr(line, field)
+                },
+            }
+            for line in claim.lines
+        ],
+    }
+
+
+def evaluate(claim: ClaimPayload):
+    raw = screen_cents(legacy_snapshot(claim), claim.as_of or claim.submitted_at.date())
+    findings = [
+        {
+            "rule": r["rule"],
+            "line_id": r["line_id"],
+            "dollars_at_risk": str(Decimal(r["cents"]) / 100),
+            "evidence_refs": r["evidence_refs"],
+        }
+        for r in raw["reasons"]
+    ]
+    return findings, int(raw["priority"][1:]), raw["score"]
+
+
+def screen(claim):
+    return evaluate(claim)[0]
 
 
 def total_risk(findings):
-    # Multiple rules on one line must not count the same dollars twice.
-    amounts = {}
-    for finding in findings:
-        amounts[finding["line_id"]] = Decimal(finding["dollars_at_risk"])
-    return sum(amounts.values(), Decimal(0))
+    return sum({f["line_id"]: Decimal(f["dollars_at_risk"]) for f in findings}.values(), Decimal(0))
