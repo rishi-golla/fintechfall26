@@ -23,16 +23,38 @@ class Store:
                     state TEXT NOT NULL DEFAULT 'queued', owner TEXT,
                     lease REAL NOT NULL DEFAULT 0, result TEXT, waiting TEXT, followup TEXT
                 );
+                CREATE TABLE IF NOT EXISTS corrective_attempts (
+                    case_id TEXT NOT NULL, attempt INTEGER NOT NULL, task_id TEXT NOT NULL,
+                    PRIMARY KEY(case_id, attempt)
+                );
+                INSERT OR IGNORE INTO corrective_attempts(case_id, attempt, task_id)
+                SELECT json_extract(payload, '$.env.case_id'),
+                       CAST(json_extract(payload, '$.env.subject.attempt') AS INTEGER), id
+                FROM tasks WHERE json_extract(payload, '$.env.task_type') = 'reinvestigate_case'
+                AND json_extract(payload, '$.env.subject.attempt') IN (2, 3);
                 CREATE TABLE IF NOT EXISTS steps (
                     task TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL,
                     PRIMARY KEY(task, name)
+                );
+                CREATE TABLE IF NOT EXISTS deliveries (
+                    id TEXT PRIMARY KEY, task_id TEXT NOT NULL, path TEXT NOT NULL,
+                    payload TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0,
+                    failures INTEGER NOT NULL DEFAULT 0, retry_at REAL NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS events (
                     id TEXT PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0
                 );
             """)
+            delivery_columns = {row["name"] for row in db.execute("PRAGMA table_info(deliveries)")}
+            if "failures" not in delivery_columns:
+                db.execute("ALTER TABLE deliveries ADD COLUMN failures INTEGER NOT NULL DEFAULT 0")
+            if "retry_at" not in delivery_columns:
+                db.execute("ALTER TABLE deliveries ADD COLUMN retry_at REAL NOT NULL DEFAULT 0")
             if "sent" not in {row["name"] for row in db.execute("PRAGMA table_info(events)")}:
                 db.execute("ALTER TABLE events ADD COLUMN sent INTEGER NOT NULL DEFAULT 0")
+
+    async def call(self, operation, *args, **kwargs):
+        return operation(*args, **kwargs)
 
     @contextmanager
     def connect(self):
@@ -48,7 +70,16 @@ class Store:
         task_id = str(uuid5(NAMESPACE_URL, f"claimforge:{agent}:{key}"))
         data = json.dumps(payload, sort_keys=True)
         with self.connect() as db:
-            db.execute("INSERT OR IGNORE INTO tasks(id,key,payload) VALUES(?,?,?)",
+            env = payload["env"]
+            attempt = env.get("subject", {}).get("attempt")
+            if agent == "resolution" and env["task_type"] == "reinvestigate_case" and attempt in (2, 3):
+                db.execute("INSERT INTO corrective_attempts VALUES (?,?,?) ON CONFLICT DO NOTHING",
+                           (env["case_id"], attempt, task_id))
+                recorded = db.execute("SELECT task_id FROM corrective_attempts WHERE case_id=? AND attempt=?",
+                                      (env["case_id"], attempt)).fetchone()
+                if recorded["task_id"] != task_id:
+                    raise ValueError("Corrective attempt already admitted for this case")
+            db.execute("INSERT INTO tasks(id,key,payload) VALUES(?,?,?) ON CONFLICT DO NOTHING",
                        (task_id, key, data))
             existing = db.execute("SELECT payload FROM tasks WHERE id=?", (task_id,)).fetchone()
             if existing["payload"] != data:
@@ -95,19 +126,70 @@ class Store:
             if not written.rowcount:
                 raise LeaseLost(task_id)
 
-    def finish(self, task_id, owner, state, value):
-        field = "waiting" if state == "parked" else "result"
+    now_sql = "?"
+
+    def finish(self, task_id, owner, state, value, deliveries=()):
         with self.connect() as db:
-            db.execute(f"""
-                UPDATE tasks SET state=?, {field}=?, owner=NULL, lease=0
-                WHERE id=? AND owner=? AND state='running' AND lease>?
-            """, (state, json.dumps(value), task_id, owner, time.time()))
+            return self.finish_transaction(db, task_id, owner, state, value, deliveries)
+
+    def finish_transaction(self, db, task_id, owner, state, value, deliveries):
+        field = "waiting" if state == "parked" else "result"
+        updated = db.execute(f"""
+            UPDATE tasks SET state=?, {field}=?, owner=NULL, lease=0
+            WHERE id=? AND owner=? AND state='running' AND lease>{self.now_sql}
+        """, (state, json.dumps(value), task_id, owner, *self.clock_args()))
+        if not updated.rowcount:
+            return False
+        db.executemany("INSERT INTO deliveries(id,task_id,path,payload) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
+                       ((key, task_id, path, json.dumps(payload)) for key, path, payload in deliveries))
+        return True
+
+    def clock_args(self):
+        return (time.time(),)
+
+    def stage_delivery(self, task_id, key, path, payload, *, owner=None):
+        with self.connect() as db:
+            db.execute("INSERT INTO deliveries(id,task_id,path,payload) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
+                       (key, task_id, path, json.dumps(payload)))
+
+    def pending_deliveries(self):
+        with self.connect() as db:
+            return list(db.execute("""
+                SELECT * FROM deliveries AS delivery WHERE delivery.sent=0 AND delivery.retry_at<=?
+                AND NOT EXISTS (
+                    SELECT 1 FROM deliveries AS earlier WHERE earlier.task_id=delivery.task_id
+                    AND earlier.rowid<delivery.rowid AND earlier.sent=0 AND earlier.retry_at>?
+                )
+                ORDER BY delivery.rowid LIMIT 100
+            """, (time.time(), time.time())))
+
+    def defer_delivery(self, key, failures, *, owner=None):
+        delay = min(300, 2 ** min(failures, 9))
+        with self.connect() as db:
+            db.execute("UPDATE deliveries SET failures=failures+1,retry_at=? WHERE id=? AND sent=0",
+                       (time.time() + delay, key))
+
+    def delivery_sent(self, key, *, owner=None):
+        with self.connect() as db:
+            db.execute("UPDATE deliveries SET sent=1 WHERE id=?", (key,))
+
+    def previous_resolution(self, case_id, claim_id, proposal_id):
+        with self.connect() as db:
+            row = db.execute("""
+                SELECT result FROM tasks WHERE state='completed'
+                AND json_extract(payload, '$.env.case_id')=?
+                AND json_extract(payload, '$.env.claim_id')=?
+                AND json_extract(result, '$.proposal.proposal_id')=?
+            """, (case_id, claim_id, proposal_id)).fetchone()
+        return json.loads(row["result"]) if row else None
+
+    def locked_parked(self, db, task_id):
+        db.execute("BEGIN IMMEDIATE")
+        return db.execute("SELECT followup FROM tasks WHERE id=? AND state='parked'", (task_id,)).fetchone()
 
     def resume(self, task_id, payload):
         with self.connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT followup FROM tasks WHERE id=? AND state='parked'",
-                             (task_id,)).fetchone()
+            row = self.locked_parked(db, task_id)
             if row is None:
                 return False
             if "documentation_received" in payload:
@@ -124,7 +206,7 @@ class Store:
 
     def event(self, event_id, kind, payload):
         with self.connect() as db:
-            db.execute("INSERT OR IGNORE INTO events(id,kind,payload) VALUES(?,?,?)",
+            db.execute("INSERT INTO events(id,kind,payload) VALUES(?,?,?) ON CONFLICT DO NOTHING",
                        (event_id, kind, json.dumps(payload)))
 
     def pending_events(self):

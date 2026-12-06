@@ -4,19 +4,52 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from hashlib import sha256
+from itertools import pairwise
 from pathlib import Path
 from typing import Literal
 from uuid import NAMESPACE_URL, uuid5
 
 import httpx
+from pydantic import BaseModel, Field
 
-from common.config import LEASE_SECONDS, MAX_DEPTH, MAX_FANOUT, SERVICES, SKILLS, fixture_mode, skill_timeout
-from common.envelope import DelegationMeta, Finding, ResultArtifact, TaskEnvelope, TaskError
+from common.config import (
+    LEASE_SECONDS,
+    MAX_DEPTH,
+    MAX_FANOUT,
+    SERVICES,
+    SKILLS,
+    fixture_mode,
+    skill_timeout,
+)
+from common.envelope import (
+    DelegationMeta,
+    Finding,
+    MemoryScope,
+    ResultArtifact,
+    TaskEnvelope,
+    TaskError,
+)
 from common.provider import select_tools, span
 from common.store import LeaseLost
+from common.tools import TOOLS
 from common.wire import RPCError, get_task, send
 
 logger = logging.getLogger(__name__)
+
+
+class ActiveInstructions(BaseModel):
+    version: str
+    instructions: str
+
+
+class RecalledMemory(BaseModel):
+    memory_id: str
+    scope: MemoryScope = Field(default_factory=MemoryScope)
+    tool_hint: str | None = None
+
+
+class MemoryResponse(BaseModel):
+    memories: list[RecalledMemory]
 
 
 class Park(Exception):
@@ -48,11 +81,15 @@ def guard(target, meta, env):
         if not path or path[-1] != meta.from_agent:
             raise Refused("Visited list does not match parent")
         chain = [*path, target]
-        if any(a not in SERVICES or b not in SERVICES[a].targets for a, b in zip(chain, chain[1:])):
+        if any(a not in SERVICES or b not in SERVICES[a].targets for a, b in pairwise(chain)):
             raise Refused("Delegation is outside the allowlist")
     elif path or target not in {"resolution", "validator", "critic", "learning"}:
         raise Refused("Invalid first hop")
-    elif meta.from_agent not in {"router", "review_worker", "learning_worker"}:
+    elif meta.from_agent != (
+        "learning_worker" if target == "learning" else
+        "review_worker" if target in {"validator", "critic"} or env.task_type == "reinvestigate_case"
+        else "router"
+    ):
         raise Refused("Invalid first-hop sender")
 
 
@@ -68,13 +105,13 @@ class Run:
         self.targets = set()
 
     async def step(self, name: str, operation: Callable[[], Awaitable]):
-        row = self.agent.store.checkpoint(self.task_id, name)
+        row = await self.agent.store.call(self.agent.store.checkpoint, self.task_id, name)
         if row:
             return json.loads(row["value"])
-        if not self.agent.store.renew(self.task_id, self.owner, LEASE_SECONDS):
+        if not await self.agent.store.call(self.agent.store.renew, self.task_id, self.owner, LEASE_SECONDS):
             raise LeaseLost(self.task_id)
         result = await operation()
-        self.agent.store.save(self.task_id, self.owner, name, result)
+        await self.agent.store.call(self.agent.store.save, self.task_id, self.owner, name, result)
         return result
 
     async def tool(self, name, **args):
@@ -87,9 +124,21 @@ class Run:
 
         return await self.step(stage, execute)
 
-    async def choose_tools(self, offered):
+    async def choose_tools(self, offered, *, stage, required=(), labels=None):
         if self.agent.provider:
-            await select_tools(self, self.agent.provider, offered)
+            self.model_stage = stage
+            self.model_option_labels = labels or {}
+            selected = await select_tools(self, self.agent.provider, offered)
+        else:
+            selected = {}
+            required = offered
+        for name in required:
+            for index, args in enumerate(offered[name]):
+                if (name, index) not in selected:
+                    selected[name, index] = await self.tool(name, **args)
+        return {name: [selected[name, index] for index in range(len(options))
+                       if (name, index) in selected]
+                for name, options in offered.items()}
 
     async def delegate(self, skill, envelope, mode: Literal["await", "park", "fanout"] = "await"):
         if mode not in {"await", "park", "fanout"}:
@@ -100,7 +149,8 @@ class Run:
                 await self.agent.event(self.task_id + ":fanout", "policy_deny",
                                        {"case_id": self.env.case_id, "detail": "Fanout exceeds guard"})
                 return [TaskError(code="policy_deny", detail="Invalid fanout")]
-            results = await asyncio.gather(*(self.delegate(item, envelope) for item in skills),
+            results = await asyncio.gather(*(self.delegate(item, skill[item] if isinstance(skill, dict) else envelope)
+                                             for item in skills),
                                            return_exceptions=True)
             for item in results:
                 if isinstance(item, BaseException):
@@ -147,7 +197,12 @@ class Run:
                     await asyncio.sleep(.15)
                     task = await self.child_rpc(lambda: get_task(self.agent.http, target, task_id, self.agent.name))
         except (Refused, RPCError, httpx.HTTPError, TimeoutError) as exc:
-            code = "policy_deny" if isinstance(exc, Refused) else getattr(exc, "code", "child_unavailable")
+            if isinstance(exc, Refused):
+                code = "policy_deny"
+            elif isinstance(exc, TimeoutError):
+                code = "timeout"
+            else:
+                code = getattr(exc, "code", "child_unavailable")
             error = TaskError(code=code, detail=str(exc) or "Delegation timed out", skill=skill)
             await self.agent.event(key + ":error", "delegation_edge", {**edge, "error": error.model_dump()})
             await self.agent.event(key + ":refusal", code, {**edge, "detail": error.detail})
@@ -162,8 +217,9 @@ class Run:
                     raise
                 await asyncio.sleep(.25 * 2 ** attempt)
 
-    def finding(self, line, kind, rationale, **fields):
-        return Finding(finding_id=stable_id(self.task_id, line, kind), case_id=self.env.case_id,
+    def finding(self, line, kind, rationale, *, finding_key=None, **fields):
+        identity = (self.task_id, line, kind, finding_key) if finding_key else (self.task_id, line, kind)
+        return Finding(finding_id=stable_id(*identity), case_id=self.env.case_id,
                        claim_line_id=line, agent=self.agent.name, kind=kind, rationale=rationale,
                        instr_version=self.context["instr_version"], memory_ids=self.context["memory_ids"],
                        **fields)
@@ -188,7 +244,7 @@ class ClaimAgent:
         self.model_used = provider.model if provider else "deterministic"
 
     async def event(self, key, kind, payload):
-        self.store.event(key, kind, payload)
+        await self.store.call(self.store.event, key, kind, payload)
         if not fixture_mode():
             try:
                 await self.publish_event(key, kind, payload)
@@ -198,24 +254,57 @@ class ClaimAgent:
     async def publish_event(self, key, kind, payload):
         path = "/delegation-edges" if kind == "delegation_edge" else "/audit/events"
         await self.api.request("POST", path, data={"kind": kind, **payload}, key=key)
-        self.store.sent(key)
+        await self.store.call(self.store.sent, key)
+
+    async def learning_context(self, path, params=None):
+        try:
+            return await self.api.request("GET", path, params=params) if params else await self.api.request("GET", path)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code not in {404, 503}:
+                raise
+        except (httpx.TimeoutException, httpx.NetworkError):
+            pass
+        logger.warning("Learning context unavailable for %s", self.name)
+        return None
 
     async def context(self, env):
-        instructions = (Path(__file__).resolve().parents[1] / "agents" / self.name / "instructions.md").read_text()
+        agent_dir = Path(__file__).resolve().parents[1] / "agents" / self.name
+        instructions = (agent_dir / "instructions.md").read_text()
+        knowledge = "\n".join(path.read_text() for path in sorted((agent_dir / "knowledge").glob("*.md")))
+        local_instructions = instructions
         version = instructions.splitlines()[0].removeprefix("# Version ").strip()
         memories = []
+        permitted = set()
+        status = {}
         if not fixture_mode() and self.name in {"coverage", "audit", "evidence", "resolution"}:
-            active = await self.api.request("GET", f"/learning/instructions/{self.name}")
+            active = await self.learning_context(f"/learning/instructions/{self.name}")
+            status["instructions"] = "active" if active else "local"
             if active:
-                version, instructions = active["version"], active["instructions"]
+                publication = ActiveInstructions.model_validate(active)
+                version, instructions = publication.version, publication.instructions
             scopes = {key: env.subject[key] for key in ("payer_id", "cpt", "carc") if key in env.subject}
-            recalled = await self.api.request("GET", "/learning/memory", params={
+            recalled = await self.learning_context("/learning/memory", {
                 **scopes, "agent": self.name, "skill": env.task_type, "top_k": 5,
                 "q": " ".join([env.task_type, *map(str, scopes.values())]),
             })
-            memories = recalled.get("memories", [])[:5]
-        return {"instr_version": version, "instructions": instructions,
-                "memories": memories, "memory_ids": [item["memory_id"] for item in memories]}
+            status["memory"] = "available" if recalled is not None else "unavailable"
+            permitted = {name for name, (owner, _, _) in TOOLS.items() if owner == self.name}
+            if recalled is not None:
+                scope = {**scopes, "skill": env.task_type}
+                eligible = [(memory, memory.scope.model_dump(exclude_none=True))
+                            for memory in MemoryResponse.model_validate(recalled).memories]
+                compatible = [(memory, len(fields)) for memory, fields in eligible
+                              if all(scope.get(key) == value for key, value in fields.items())]
+                ranked = sorted(compatible, key=lambda item: -item[1])
+                memories = list({memory.memory_id: memory for memory, _ in reversed(ranked)}.values())[::-1][:5]
+        # Remote prose can contain patient data. Only recognized tool suggestions cross the boundary.
+        active_hints = sorted({line.removeprefix("Prefer tool: ") for line in instructions.splitlines()
+                               if line.startswith("Prefer tool: ")
+                               and line.removeprefix("Prefer tool: ") in permitted})
+        memory_hints = list(dict.fromkeys(item.tool_hint for item in memories if item.tool_hint in permitted))
+        return {"instr_version": version, "trusted_guidance": local_instructions + "\n" + knowledge
+                + "\nActive instruction tool preferences: " + ", ".join(active_hints),
+                "memory_hints": memory_hints, "memory_ids": [item.memory_id for item in memories], "learning_status": status}
 
     async def handle(self, env: TaskEnvelope, meta: DelegationMeta, task_id: str,
                      updater: Run) -> ResultArtifact:
