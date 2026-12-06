@@ -27,9 +27,9 @@ def envelope(claim, case):
                    claim_line_ids=[line["id"] for line in lines], cpt=lines[0]["cpt"],
                    carc=lines[0]["carc"], screen_reasons=sorted(reasons),
                    required_kinds=required,
-                   lines=[dict(id=l["id"], cpt=l["cpt"], units=l["units"], paid=dollars(l["paid"]),
-                               rate=dollars(l["rate"]), patient=dollars(l["patient"]), carc=l["carc"],
-                               denied=l["paid"] == 0 and bool(l["carc"])) for l in lines])
+                   lines=[dict(id=line["id"], cpt=line["cpt"], units=line["units"], paid=dollars(line["paid"]),
+                               rate=dollars(line["rate"]), patient=dollars(line["patient"]), carc=line["carc"],
+                               denied=line["paid"] == 0 and bool(line["carc"])) for line in lines])
     return dict(task_type="investigate_case", case_id=case["case_id"], display_id=case["case_id"],
                 claim_id=claim["claim_id"], priority=case["priority"], subject=subject)
 
@@ -63,6 +63,7 @@ async def deliver_one(db, send):
 
 async def run():
     import httpx
+
     from common.envelope import TaskEnvelope
     from router.dispatch import dispatch
     async with httpx.AsyncClient(timeout=125) as http:

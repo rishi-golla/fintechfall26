@@ -14,6 +14,7 @@ from app.claims.world import corpus
 class MeshHandoff(unittest.TestCase):
     def test_hero(self):
         import httpx
+
         from common.config import SERVICES
         from common.envelope import TaskEnvelope
         from common.wire import get_task

@@ -31,24 +31,36 @@ def generate(seed):
         rate = Decimal(200)
         paid = Decimal(FIXED_PAID[index]) if fixed else rate
         claim = {
-            "member_id": patient, "payer_id": f"PAY-{payer}",
+            "member_id": patient,
+            "payer_id": f"PAY-{payer}",
             "date_of_service": service.date().isoformat(),
-            "lines": [{"line_id": line_id, "cpt": code, "units": 1,
-                       "billed": "250.00"}],
+            "lines": [{"line_id": line_id, "cpt": code, "units": 1, "billed": "250.00"}],
         }
         remit = {
             "payer_id": f"PAY-{payer}",
-            "lines": [{"line_id": line_id, "paid": format(paid, ".2f"),
-                       "patient_responsibility": "0.00",
-                       "adjustments": [{"group": "CO", "carc": "45",
-                                        "amount": format(Decimal(250) - paid, ".2f")}]}],
+            "lines": [
+                {
+                    "line_id": line_id,
+                    "paid": format(paid, ".2f"),
+                    "patient_responsibility": "0.00",
+                    "adjustments": [
+                        {"group": "CO", "carc": "45", "amount": format(Decimal(250) - paid, ".2f")}
+                    ],
+                }
+            ],
         }
-        for kind, days, payload in (("claim.submitted", 1, claim),
-                                    ("remit.received", 8, remit)):
+        for kind, days, payload in (("claim.submitted", 1, claim), ("remit.received", 8, remit)):
             timestamp = (service + timedelta(days=days)).isoformat()
-            yield {"event_id": f"EVT-{number}-{kind}", "type": kind,
-                   "ts": timestamp, "sim_ts": timestamp, "claim_id": claim_id,
-                   "payload": payload, "source": "sim", "history": True}
+            yield {
+                "event_id": f"EVT-{number}-{kind}",
+                "type": kind,
+                "ts": timestamp,
+                "sim_ts": timestamp,
+                "claim_id": claim_id,
+                "payload": payload,
+                "source": "sim",
+                "history": True,
+            }
 
 
 if __name__ == "__main__":

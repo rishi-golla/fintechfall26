@@ -1,5 +1,5 @@
-from copy import deepcopy
 import unittest
+from copy import deepcopy
 
 from app.claims.screen import screen
 from app.claims.world import AS_OF, corpus

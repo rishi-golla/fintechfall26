@@ -1,5 +1,28 @@
-cd fintechfall26
+Run from fintechfall26; keep your existing .env.
 
 docker compose up --build -d
+docker compose exec backend alembic upgrade head
 
-docker compose down
+Original intake/replay demo (no fake dispatch):
+docker compose exec backend python scripts/demo.py --count 500
+
+Integrated hero with stored documents and real A2A HTTP:
+docker compose --profile agents up --build -d agents
+docker compose exec backend python -m sim.main --extended --count 120 --seed 42
+docker compose exec backend python -m ingest.worker --once
+docker compose exec backend python scripts/investigate.py --case-id CASE-0042
+
+Open http://localhost:8000/docs
+GET /claims/CLM-10423
+GET /claims/CLM-10423/documents
+GET /cases/CASE-0042
+GET /metrics/overview
+
+Tests:
+docker compose exec backend pytest -q -p no:cacheprovider
+docker compose exec backend ruff check --no-cache .
+
+Stop all services, preserving volumes:
+docker compose --profile agents down
+
+See FINAL_DEMO.md for limitations, migrations, compatibility, and test isolation.

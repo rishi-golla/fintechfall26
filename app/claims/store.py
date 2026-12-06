@@ -25,6 +25,7 @@ def execute(db, sql, args=()):
 def postgres_db(settings=None):
     import psycopg
     from psycopg.rows import dict_row
+
     from app.core.config import Settings
     settings = settings or Settings()
     return psycopg.connect(dbname=settings.postgres_db, user=settings.postgres_user,

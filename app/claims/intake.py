@@ -91,8 +91,8 @@ def events(claim):
     common = dict(claim_id=claim["claim_id"], source="sim", history=claim["history"],
                   ts=now, sim_ts=f"{AS_OF}T12:00:00+00:00")
     header = {k: claim[k] for k in ("case_id","payer","member","dos","submitted","deadline")}
-    header["lines"] = [{k: l[k] for k in ("id","cpt","units","rate","evidence")} for l in claim["lines"]]
-    payments = [{k: l[k] for k in ("id","paid","patient","carc")} for l in claim["lines"] if l["paid"] is not None]
+    header["lines"] = [{k: line[k] for k in ("id","cpt","units","rate","evidence")} for line in claim["lines"]]
+    payments = [{k: line[k] for k in ("id","paid","patient","carc")} for line in claim["lines"] if line["paid"] is not None]
     header["missing_remit"] = not payments
     for kind, payload in [("claim.submitted", header), ("remit.received", {"lines": payments})]:
         if kind == "claim.submitted" or payments:
