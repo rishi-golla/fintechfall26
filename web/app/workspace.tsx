@@ -8,6 +8,7 @@ import { Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bot, Che
 import { Background, ReactFlow } from "@xyflow/react";
 
 type Role = "analyst" | "manager" | "editor";
+import { ClaimFormViewer } from "./claim-forms/ClaimFormViewer";
 type Case = {status:string;stage:string;stage_label:string;case_id:string; claim_id:string; payer:string; priority:string; risk_cents:number; deadline:string; reasons:string[]};
 type Finding = {rule:string; line_id:string; cents:number; evidence_refs:string[]};
 type Detail = Omit<Case,"reasons"> & {reasons:Finding[];note:string|null;retryable:boolean;recovered_cents:number};
@@ -23,8 +24,8 @@ const states:Record<string,string> = {needs_analyst:"Needs analyst",needs_manage
 const stageNames:Record<string,string> = {queued:"Queued",investigating:"Investigating",awaiting_approval:"Awaiting approval",paid:"Paid",closed:"Closed, nothing recovered",rejected:"Rejected",blocked:"Blocked",waiting:"Waiting on records",manual:"Manual review",no_action:"No action needed"};
 const stageTone:Record<string,string> = {paid:"green",blocked:"red",rejected:"red",waiting:"amber",manual:"amber",awaiting_approval:"blue",queued:"neutral",investigating:"blue",closed:"neutral",no_action:"neutral"};
 const money = (cents:number) => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
-const hero = "/cases/CASE-V3-X42-10423";
-const heroId = "CASE-V3-X42-10423";
+const hero = "/cases/CASE-V5-X42-10423";
+const heroId = "CASE-V5-X42-10423";
 const count = (n:number) => n.toLocaleString("en-US");
 
 async function api<T>(path:string, role?:Role, body?:unknown):Promise<T>{
@@ -223,7 +224,7 @@ function CaseView({id,tab,role}:{id:string;tab?:string;role:Role}){
       <tbody>{data.lines.map(line=>{const expected=Math.max(0,line.rate*line.units-line.patient);return <tr key={line.id}><td><strong>{line.cpt}</strong><small>{line.id}</small></td><td>{line.carc?"CARC "+line.carc:"—"}</td><td className="numeric">{money(expected)}</td><td className="numeric">{line.paid===null?"Pending":money(line.paid)}</td><td className="numeric"><strong>{money(Math.max(0,expected-(line.paid??0)))}</strong></td></tr>;})}</tbody></table></div>
       <div className="inner"><h2>Screening findings</h2>{item.reasons.map(f=><div className="finding" key={f.rule+f.line_id}><span className="badge neutral">{f.rule}</span><strong>{rulesFor(f.rule)}</strong><small>{f.line_id}</small></div>)}</div></Panel>
       <div className="stack"><Panel><div className="inner"><span className="muted">Amount at risk</span><strong className="big-money">{money(item.risk_cents)}</strong><p>Filing deadline <strong>{data.deadline}</strong></p><Link className="button primary" href={"/cases/"+id+"/review"}>Open review <ArrowRight size={16}/></Link></div></Panel>
-      <Panel><div className="inner"><h2>Supporting evidence</h2>{docs.error&&<ErrorText error={docs.error}/>}
+      <Panel><div className="inner"><h2>Supporting evidence</h2><ClaimFormViewer claimId={item.claim_id}/>{docs.error&&<ErrorText error={docs.error}/>}
         {docs.data?.documents.map(doc=><button className="doc" aria-pressed={evidence===doc.doc_id} onClick={()=>setEvidence(doc.doc_id)} key={doc.doc_id}><FileText size={17}/><span>{kindNames[doc.kind]??doc.kind.replaceAll("_"," ")}<small>{doc.doc_id}</small></span><ArrowUpRight size={14}/></button>)}
         {!docs.data?.documents.length&&<p className="muted">No supporting documents available.</p>}
         {selected&&<DocumentView document={selected} claim={data}/>}</div></Panel></div>

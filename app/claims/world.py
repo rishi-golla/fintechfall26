@@ -4,6 +4,8 @@ from datetime import date, timedelta
 
 AS_OF = date(2026, 11, 17)
 PAYERS = ("golden-state", "pacific-shield", "medicare-sim", "calcare-medicaid")
+# Charge ranges per procedure, in cents.
+PRICES = {"80053": (1800, 14500), "85025": (1200, 7800), "81479": (45000, 480000), "87635": (5100, 19000)}
 # Labels are benchmark expectations and never enter the runtime claim payload.
 PATTERNS = (
     ("197", "authorization", "R-05"), ("50", "covered_diagnosis_on_order", "R-06"),
@@ -19,11 +21,12 @@ def corpus(count, seed):
         hero = i == 0
         cid = "CLM-10423" if hero else f"CLM-{100000 + i}"
         lid = "LINE-42-A" if hero else f"{cid}-A"
-        rate = 542000 if hero else rng.choice((2000, 7500, 8400, 20000, 35000))
+        cpt = "81479" if hero else rng.choice(tuple(PRICES))
+        rate = 542000 if hero else rng.randrange(*PRICES[cpt])
         dos = AS_OF - timedelta(days=rng.randrange(1, 91))
         submitted = dos
         deadline = AS_OF + timedelta(days=45)
-        line = dict(id=lid, cpt="81479" if hero else rng.choice(("80053","85025","81479","87635")),
+        line = dict(id=lid, cpt=cpt,
                     units=1, rate=rate, patient=0, paid=rate, carc="", evidence={})
         lines = [line]
         expected = set()
@@ -42,13 +45,14 @@ def corpus(count, seed):
                 line.update(paid=0, carc=code, evidence={doc:f"DOC-{i}"})
                 expected.add("R-01")
             elif rule == "R-02":
-                line["paid"] = rate // 2
+                line["paid"] = rate * rng.randrange(35, 80) // 100
             elif rule == "R-10":
                 dos = submitted = AS_OF - timedelta(days=31)
                 line["paid"] = None
             else:
                 deadline = AS_OF + timedelta(days=3)
-                line["paid"] = rate - 100
+                # A few dollars short: inside tolerance, so only the deadline matters.
+                line["paid"] = rate - rng.randrange(35, 480)
         yield dict(claim_id=cid, case_id="CASE-0042" if hero else f"CASE-{100000+i}",
                    payer=PAYERS[0] if hero else rng.choice(PAYERS),
                    member="MBR-42" if hero else f"MBR-{rng.randrange(10000)}",
