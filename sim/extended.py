@@ -11,7 +11,7 @@ from app.claims.documents import documents
 from app.claims.world import AS_OF, corpus
 from screening.rules import REF_FIELDS
 
-VERSION = "V3"
+VERSION = "V5"
 DECOYS = {9: "D-01", 10: "D-02", 11: "D-03", 12: "D-04", 13: "S-08"}
 DECOY_CARC = {"D-01": "27", "D-02": "18", "D-03": "50", "D-04": "29", "S-08": "151"}
 DECOY_NOTE = {
@@ -47,7 +47,8 @@ def generate_extended(count=500, seed=42):
             if decoy == "D-04":
                 raw["deadline"] = "2026-01-01"
             if decoy == "S-08":
-                line["units"] = 12
+                # Excess units happen on routine tests, not on thousand-dollar molecular ones.
+                line.update(units=12, cpt="85025", rate=1200 + line["rate"] % 4800)
         # Versioned IDs keep new documents from conflicting with immutable earlier batches.
         raw["claim_id"] = f"CLM-{VERSION}-X{seed}-" + raw["claim_id"].removeprefix("CLM-")
         raw["case_id"] = "CASE-" + raw["claim_id"].removeprefix("CLM-")

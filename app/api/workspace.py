@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
 
+from app.claim_form import build_form
 from app.api.claims import Session, case as case_detail
 from app.models.claims import Case, Claim, RoutingOutbox, ScreenResult
 
@@ -145,6 +146,14 @@ async def claim_detail(claim_id: str, session: Session):
             'lines': [{**line, 'rate': cents(line['contract_rate']),
                        'patient': cents(line['patient_responsibility']),
                        'paid': None if line['paid'] is None else cents(line['paid'])} for line in data['lines']]}
+
+
+@router.get('/claims/{claim_id}/form')
+async def claim_form(claim_id: str, session: Session):
+    claim = await session.get(Claim, claim_id)
+    if not claim:
+        raise HTTPException(404, 'Claim not found')
+    return build_form(claim.id, claim.payer_id, claim.patient_id, claim.payload)
 
 
 @router.get('/claims/{claim_id}/documents')
