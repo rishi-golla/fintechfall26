@@ -1,0 +1,21 @@
+.env.example
+  s_21e2290075d200::t_58982c68496aca 22-31
+compose.yaml
+  s_21e2290075d200::t_1c77ca7a78a2e8 31-34,77-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b071f6759d0ba2b5b1e4beae488d85d6648b5b6f",
+  "prompts": {},
+  "sessions": {
+    "s_21e2290075d200": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_21e2290075d200",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
