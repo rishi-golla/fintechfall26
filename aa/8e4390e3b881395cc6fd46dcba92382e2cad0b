@@ -1,0 +1,23 @@
+common/model_review.py
+  s_74d8425bab6fd5::t_16139675395c10 1-92
+common/review_agents.py
+  s_74d8425bab6fd5::t_63aa4f719cc2da 13,59-66,68-69,71
+tests/test_model_review.py
+  s_74d8425bab6fd5::t_c9e3ee5726aad5 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aa8e4390e3b881395cc6fd46dcba92382e2cad0b",
+  "prompts": {},
+  "sessions": {
+    "s_74d8425bab6fd5": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_74d8425bab6fd5",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
