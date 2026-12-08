@@ -45,7 +45,8 @@ def corpus(count, seed):
                 line.update(paid=0, carc=code, evidence={doc:f"DOC-{i}"})
                 expected.add("R-01")
             elif rule == "R-02":
-                line["paid"] = rate * rng.randrange(35, 80) // 100
+                # Stay more than $5 short so cheap tests still clear the underpayment tolerance.
+                line["paid"] = min(rate * rng.randrange(35, 80) // 100, rate - 501)
             elif rule == "R-10":
                 dos = submitted = AS_OF - timedelta(days=31)
                 line["paid"] = None
