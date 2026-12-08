@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge agent characters, flat</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+html, body { margin: 0; height: 100%; background: #fff; }
+svg { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body><svg viewBox="0 0 1160 860" id="sheet"></svg>
+<script>
+const tint = (hex, a) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, "0")).join("");
+// One flat colour, one silhouette tied to the job, two white pill eyes. Nothing else.
+// name, colour, silhouette (drawn with a thick round-joined stroke of the same colour so corners are soft), eye x offset, eye y, eye tilt, body tilt
+const agents = [
+  ["Screening", "#00b8c4", "M-34,-26 H34 L0,34Z", 11, -10, 0, 0, "a funnel"],
+  ["Resolution", "#4f5bd5", "M-13,-36 H13 V-13 H36 V13 H13 V36 H-13 V13 H-36 V-13 H-13Z", 10, 0, 0, 0, "a hub"],
+  ["Coverage", "#1f7aff", "M-32,-32 H32 V2 C32,22 16,32 0,38 C-16,32 -32,22 -32,2Z", 11, -6, 0, 0, "a shield"],
+  ["Audit", "#ff9a1f", "M-30,-36 H30 V30 L20,22 L10,30 L0,22 L-10,30 L-20,22 L-30,30Z", 10, -8, 6, -6, "a receipt"],
+  ["Evidence", "#12b76a", "M-38,-28 H-8 L0,-18 H38 V30 H-38Z", 11, 6, 0, 0, "a folder"],
+  ["Critic", "#f0349b", "M0,-40 L11,-17 L36,-22 L22,0 L36,22 L11,17 L0,40 L-11,17 L-36,22 L-22,0 L-36,-22 L-11,-17Z", 9, 0, 14, 8, "a spark"],
+  ["Validator", "#7a5cff", "M-34,34 V0 A34,34 0 0 1 34,0 V34Z", 11, 0, 0, 0, "a stamp"],
+];
+const eye = (x, y, tilt, mode) => mode === "blink" ? `<rect x="${x - 6}" y="${y - 1.6}" width="12" height="3.2" rx="1.6" fill="#fff"/>`
+  : mode === "done" ? `<path d="M${x - 6},${y + 3} q6,-10 12,0" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>`
+  : `<rect x="${x - 4.2 + (mode === "work" ? 4 : 0)}" y="${y - 10}" width="8.4" height="20" rx="4.2" fill="#fff" transform="rotate(${tilt} ${x} ${y})"/>`;
+function bot(i, mode = "idle") {
+  const [, colour, path, gap, y, tilt, lean] = agents[i];
+  return `<g transform="rotate(${lean})"><path d="${path}" fill="${colour}" stroke="${colour}" stroke-width="16" stroke-linejoin="round"/>${eye(-gap, y, i === 5 ? tilt : -tilt, mode)}${eye(gap, y, i === 5 ? -tilt : -tilt, mode)}</g>`;
+}
+const label = (x, y, s, style) => `<text x="${x}" y="${y}" text-anchor="middle" style="${style}">${s}</text>`;
+let out = `<text x="60" y="70" style="font:700 26px Manrope;fill:#10132b;letter-spacing:-.02em">The ClaimForge agents</text>
+  <text x="60" y="94" style="font:400 14px Inter;fill:#6c7392">One flat colour, one shape that hints at the job, two eyes. No outlines, gradients or accessories.</text>`;
+agents.forEach(([name, colour, , , , , , hint], i) => { const x = 130 + i * 150;
+  out += `<rect x="${x - 66}" y="130" width="132" height="132" rx="22" fill="${tint(colour, .1)}"/><g transform="translate(${x},196)">${bot(i)}</g>` +
+    label(x, 290, name, "font:600 15px Inter;fill:#10132b") + label(x, 309, hint, "font:400 12.5px Inter;fill:#6c7392"); });
+// expression states: the eyes do all the acting
+out += `<text x="60" y="386" style="font:600 12px Inter;fill:#6c7392;letter-spacing:.08em">THE EYES DO THE ACTING</text>`;
+[["idle", "Idle"], ["work", "Working"], ["blink", "Blink"], ["done", "Done"]].forEach(([mode, name], k) => { const x = 130 + k * 150;
+  out += `<g transform="translate(${x},452) scale(.82)">${bot(2, mode)}</g>` + label(x, 516, name, "font:500 13px Inter;fill:#434964"); });
+// how they sit on the agents canvas, light theme
+out += `<rect x="690" y="356" width="410" height="190" rx="22" fill="#eef1ff"/><text x="716" y="386" style="font:600 12px Inter;fill:#6c7392;letter-spacing:.08em">ON THE CANVAS</text>
+  <path d="M770,470 Q850,420 930,460 M930,460 Q990,490 1040,450" fill="none" stroke="#93a5f3" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/><circle cx="850" cy="441" r="5" fill="#4f5bd5"/>
+  <g transform="translate(770,470) scale(.62)">${bot(1, "work")}</g><g transform="translate(930,460) scale(.62)">${bot(3, "work")}</g><g transform="translate(1040,450) scale(.62)">${bot(5)}</g>
+  <rect x="872" y="398" width="116" height="24" rx="12" fill="#fff"/><circle cx="886" cy="410" r="3.5" fill="#ff9a1f"/>${label(936, 414, "Recomputing rates", "font:600 11.5px Inter;fill:#10132b")}
+  ${label(770, 520, "Resolution", "font:600 12px Inter;fill:#10132b")}${label(930, 510, "Audit", "font:600 12px Inter;fill:#10132b")}${label(1040, 500, "Critic", "font:600 12px Inter;fill:#10132b")}`;
+// and on dark
+out += `<rect x="60" y="590" width="1040" height="210" rx="22" fill="#0e1130"/>`;
+agents.forEach(([name], i) => { const x = 150 + i * 143; out += `<g transform="translate(${x},680) scale(.8)">${bot(i, i % 3 === 1 ? "work" : "idle")}</g>` + label(x, 750, name, "font:600 13px Inter;fill:#eef0ff"); });
+document.getElementById("sheet").innerHTML = out;
+</script>
+</body>
+</html>

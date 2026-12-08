@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Home and Performance mockups</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); color: #0a0c24; font: 14px/1.45 Inter, sans-serif; display: grid; grid-template-columns: 248px 1fr; overflow: hidden; }
+aside { padding: 24px 16px; } .brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 30px; font: 700 20px/1 Manrope; letter-spacing: -.04em; }
+.brand i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #5468d4, #8ea0ff); }
+nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; color: #666d8c; font-weight: 500; }
+nav a::before { content: ""; width: 16px; height: 16px; border-radius: 5px; background: currentColor; opacity: .75; } nav a.on { background: rgba(255,255,255,.72); color: #0a0c24; }
+main { padding: 0 28px 20px; display: none; grid-template-rows: 64px 1fr; min-height: 0; }
+body[data-d="1"] .home, body[data-d="2"] .perf { display: grid; }
+h1 { margin: 0; align-self: center; font: 600 28px/1.1 Manrope; letter-spacing: -.02em; } h2 { margin: 0; font: 600 17px/1.3 Manrope; } p { margin: 0; color: #454b60; }
+.card { border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.55); box-shadow: 0 10px 30px rgba(74,94,190,.10); padding: 22px 26px; min-width: 0; }
+.eyebrow { color: #666d8c; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.grid { display: grid; gap: 14px; min-height: 0; }
+.home .grid { grid-template-rows: auto 1fr; } .two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; min-height: 0; }
+.story { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: center; }
+.story strong { display: block; font: 700 60px/1 Manrope; letter-spacing: -.035em; margin: 10px 0; }
+.story svg { width: 100%; height: 100%; max-height: 300px; }
+.ledger { display: grid; gap: 18px; } .ledger div { display: grid; grid-template-columns: 150px 1fr 90px; gap: 16px; align-items: center; font-weight: 600; }
+.ledger i { height: 26px; border-radius: 8px; } .ledger b { font: 700 18px Manrope; text-align: right; }
+.move { display: grid; gap: 8px; margin-top: 14px; }
+.move div { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,.55); }
+.move b { font: 700 15px Manrope; color: #666d8c; } .move span { font-weight: 600; } .move small { display: block; font-weight: 400; color: #666d8c; } .move em { font: 700 18px Manrope; font-style: normal; }
+.clock { position: relative; height: 96px; margin-top: 26px; } .clock::before { content: ""; position: absolute; left: 0; right: 0; top: 40px; height: 4px; border-radius: 4px; background: #c3cdf0; }
+.clock i { position: absolute; top: 42px; transform: translate(-50%, -50%); border-radius: 50%; background: #f04a2a; } .clock i.ok { background: #5468d4; }
+.clock span { position: absolute; top: 66px; transform: translateX(-50%); font-size: 12px; color: #666d8c; white-space: nowrap; }
+.clock u { position: absolute; top: 0; bottom: 30px; left: 0; width: 50%; border-radius: 12px; background: rgba(240,74,42,.10); text-decoration: none; }
+.perf .grid { grid-template-rows: auto 1fr; } .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.say { font: 600 19px/1.35 Manrope; letter-spacing: -.01em; margin: 8px 0 14px; } .say b { color: #5468d4; } .say b.g { color: #17803a; }
+.units { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; } .units i { aspect-ratio: 1; border-radius: 50%; background: #5468d4; } .units i.x { background: #d5daee; } .units i.g { background: #2fa24a; }
+.auto { position: relative; height: 34px; border-radius: 999px; background: rgba(255,255,255,.7); margin: 34px 0 30px; }
+.auto i { position: absolute; inset: 0 auto 0 0; width: 55%; border-radius: 999px; background: linear-gradient(90deg, #8ea0ff, #5468d4); }
+.auto u { position: absolute; left: 97%; top: -10px; bottom: -10px; border-left: 3px dashed #0a0c24; } .auto u::after { content: "goal 97%"; position: absolute; top: -22px; right: -4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.auto b { position: absolute; left: 55%; top: 44px; transform: translateX(-50%); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.why { display: grid; gap: 8px; } .why div { display: grid; grid-template-columns: 1fr 120px 34px; gap: 12px; align-items: center; font-size: 13px; color: #454b60; }
+.why i { height: 8px; border-radius: 8px; background: #f7b500; } .why b { text-align: right; color: #0a0c24; }
+.steps { display: grid; gap: 12px; margin-top: 16px; } .steps div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13px; color: #454b60; } .steps b { color: #0a0c24; font: 700 16px Manrope; }
+.steps i { grid-column: 1 / -1; height: 12px; border-radius: 12px; background: #5468d4; } .steps .g i { background: #2fa24a; }
+</style></head>
+<body>
+<aside><div class="brand"><i></i>ClaimForge</div><nav><a id="n1">Home</a><a>Cases</a><a>Agents</a><a id="n2">Performance</a></nav></aside>
+
+<main class="home"><h1>Home</h1><div class="grid">
+  <div class="card story">
+    <div><span class="eyebrow">Where the denied money went</span><strong>$48,210</strong><p>recovered out of <b>$86,400</b> that payers denied or underpaid. Here is where every dollar stands.</p></div>
+    <div class="ledger">
+      <div><span>Recovered</span><i style="width:100%;background:#2fa24a"></i><b style="color:#14602a">$48,210</b></div>
+      <div><span>Waiting on you</span><i style="width:26%;background:#5468d4"></i><b>$12,480</b></div>
+      <div><span>Agents working</span><i style="width:32%;background:#93a5f3"></i><b>$15,410</b></div>
+      <div><span>Correctly denied</span><i style="width:21%;background:#b9c0d8"></i><b>$10,300</b></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card"><span class="eyebrow">Your move</span><h2>Three approvals unlock $7,630</h2>
+      <div class="move"><div><b>1</b><span>Authorization denial · Golden State<small>Above the $1,000 limit · all checks passed</small></span><em>$5,420</em></div>
+        <div><b>2</b><span>Timely filing · Pacific Shield<small>Model review wants a second look</small></span><em>$1,860</em></div>
+        <div><b>3</b><span>Underpayment · CalCare Medicaid<small>Random quality sample</small></span><em>$350</em></div></div></div>
+    <div class="card"><span class="eyebrow">On the clock</span><h2>$3,150 expires in the next 7 days</h2>
+      <div class="clock"><u></u><i style="left:8%;width:26px;height:26px"></i><i style="left:22%;width:14px;height:14px"></i><i style="left:39%;width:18px;height:18px"></i><i class="ok" style="left:61%;width:12px;height:12px"></i><i class="ok" style="left:74%;width:22px;height:22px"></i><i class="ok" style="left:90%;width:10px;height:10px"></i>
+        <span style="left:8%">Dec 9 · $1,860</span><span style="left:39%">Dec 12</span><span style="left:50%">1 week</span><span style="left:74%">Dec 17</span><span style="left:96%">2 weeks</span></div>
+      <p style="margin-top:10px">Each dot is a filing deadline, sized by the dollars lost if it passes.</p></div>
+  </div>
+</div></main>
+
+<main class="perf"><h1>Performance</h1><div class="grid">
+  <div class="three">
+    <div class="card"><span class="eyebrow">Does it catch the problems?</span><p class="say">Caught <b>283 of 283</b> real payment problems.</p><div class="units" id="u1"></div></div>
+    <div class="card"><span class="eyebrow">Does it cry wolf?</span><p class="say"><b>283 of 526</b> flags were real. The agents cleared the other 243 themselves.</p><div class="units" id="u2"></div></div>
+    <div class="card"><span class="eyebrow">Does it make the right call?</span><p class="say"><b class="g">564 of 564</b> claim lines got the right action, and <b class="g">0</b> appeals were filed on correct denials.</p><div class="units" id="u3"></div></div>
+  </div>
+  <div class="two">
+    <div class="card"><span class="eyebrow">How much runs without a person?</span><h2>55% of cases needed no manual approval</h2>
+      <div class="auto"><i></i><u></u><b>55% today</b></div>
+      <span class="eyebrow">What still stops for a person</span>
+      <div class="why" style="margin-top:10px"><div>Model review wants a second look<i style="width:100%"></i><b>36%</b></div><div>Above the $1,000 limit<i style="width:19%"></i><b>7%</b></div><div>Random quality sample<i style="width:6%"></i><b>2%</b></div></div></div>
+    <div class="card"><span class="eyebrow">Does the money add up?</span><h2>From planted to paid</h2>
+      <div class="steps"><div>Planted in the test data<b>$244,923</b><i style="width:100%"></i></div><div>Found by the agents<b>$244,923</b><i style="width:100%"></i></div><div>Approved and submitted<b>$52,400</b><i style="width:21%"></i></div><div class="g">Paid by the payer<b>$48,210</b><i style="width:20%"></i></div></div></div>
+  </div>
+</div></main>
+<script>
+const d = new URLSearchParams(location.search).get("d") || "1"; document.body.dataset.d = d; document.getElementById("n" + d).className = "on";
+const dots = (id, n, on, cls) => document.getElementById(id).innerHTML = Array.from({length: n}, (_, i) => `<i class="${i < on ? cls : "x"}"></i>`).join("");
+dots("u1", 120, 120, ""); dots("u2", 120, 65, ""); dots("u3", 120, 120, "g");
+</script>
+</body></html>

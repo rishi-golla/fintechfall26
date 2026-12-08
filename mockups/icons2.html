@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge agent icons, set 2</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); padding: 24px; box-sizing: border-box; }
+.card { height: 100%; border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.55); box-shadow: 0 10px 30px rgba(74,94,190,.10); overflow: hidden; }
+svg { display: block; width: 100%; height: 100%; }
+.t { font: 600 13px Inter, sans-serif; fill: #0a0c24; }
+.s { font: 400 13px Inter, sans-serif; fill: #666d8c; }
+.big { font: 700 22px Manrope, sans-serif; fill: #0a0c24; letter-spacing: -.02em; }
+</style>
+</head>
+<body><div class="card"><svg viewBox="0 0 1100 860" id="sheet"></svg></div>
+<script>
+const agents = [["Screening", "#19b5c9", "#0a6c79", "#8fe6f0"], ["Resolution", "#5468d4", "#2f3f9e", "#aab6ff"], ["Coverage", "#1d6ff2", "#1552bd", "#9cc3ff"], ["Audit", "#f59f1b", "#8a5200", "#ffd58c"],
+  ["Evidence", "#2fa24a", "#14602a", "#9fe3b1"], ["Critic", "#ec3fd3", "#a8168f", "#ffb0f2"], ["Validator", "#7b61ff", "#5236d6", "#c6b9ff"]];
+let defs = "";
+const grad = (id, a, b, radial) => { defs += radial ? `<radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`
+  : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`; return `url(#${id})`; };
+
+// Small job props, drawn around (0,0), reused by several sets.
+const props = [
+  c => `<path d="M-9,-7 h18 l-6.5,8 v7 l-5,2.5 v-9.5z" fill="${c}"/>`,                                                                     // funnel
+  c => `<rect x="-7" y="-8" width="14" height="17" rx="2.5" fill="${c}"/><path d="M-3.5,-2 h7 M-3.5,2 h7 M-3.5,6 h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`, // clipboard
+  c => `<path d="M0,-9 l8,3 v5.5 c0,5.5 -3.5,8.5 -8,10.5 c-4.5,-2 -8,-5 -8,-10.5 v-5.5z" fill="${c}"/>`,                                    // shield
+  c => `<path d="M0,-8 v15 M-5,7 h10 M-8,-5 h16" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><path d="M-11,0 a3.5,3 0 0 0 7,0z M4,0 a3.5,3 0 0 0 7,0z" fill="${c}"/>`, // scale
+  c => `<circle cx="-2" cy="-2" r="6" fill="none" stroke="${c}" stroke-width="2.6"/><path d="M3,3 l6,6" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`,       // magnifier
+  c => `<path d="M0,-9 l10,17 h-20z" fill="${c}"/><path d="M0,-2 v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="5.6" r="1.2" fill="#fff"/>`, // warning
+  c => `<path d="M-7,0 l5,5 l10,-11" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,       // tick
+];
+
+// 1. Mascot bots: glossy rounded head, wide visor with glowing eyes, ear pods, the job prop as a chest badge.
+const eyes = [`<rect x="-13" y="-4" width="9" height="9" rx="4.5"/><rect x="4" y="-4" width="9" height="9" rx="4.5"/>`, `<path d="M-14,2 q5,-8 10,0 M4,2 q5,-8 10,0" fill="none" stroke-width="3" stroke-linecap="round"/>`,
+  `<rect x="-13" y="-2" width="9" height="5" rx="2.5"/><rect x="4" y="-2" width="9" height="5" rx="2.5"/>`, `<circle cx="-8.5" cy="0" r="4.5"/><rect x="4" y="-1.5" width="9" height="3.5" rx="1.75"/>`,
+  `<circle cx="-8.5" cy="0" r="5"/><circle cx="8.5" cy="0" r="5"/>`, `<path d="M-14,-4 l10,4 M14,-4 l-10,4" stroke-width="3" stroke-linecap="round"/><circle cx="-8" cy="3" r="3"/><circle cx="8" cy="3" r="3"/>`,
+  `<path d="M-13,0 q4.5,6 9,0 M4,0 q4.5,6 9,0" fill="none" stroke-width="3" stroke-linecap="round"/>`];
+const mascot = i => { const [, c, dark, light] = agents[i];
+  return `<path d="M0,-44 v-9" stroke="${dark}" stroke-width="3"/><circle cx="0" cy="-55" r="5" fill="${light}" stroke="${dark}" stroke-width="2"/>
+    <rect x="-41" y="-22" width="10" height="22" rx="5" fill="${dark}"/><rect x="31" y="-22" width="10" height="22" rx="5" fill="${dark}"/>
+    <rect x="-34" y="-44" width="68" height="60" rx="26" fill="${grad("m" + i, light, c)}"/><path d="M-22,-36 q22,-8 44,0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
+    <rect x="-25" y="-26" width="50" height="28" rx="14" fill="#0b0d24"/><g transform="translate(0,-12)" fill="${light}" stroke="${light}">${eyes[i]}</g>
+    <path d="M-20,20 q20,10 40,0 v12 a10,10 0 0 1 -10,10 h-20 a10,10 0 0 1 -10,-10z" fill="${dark}"/><circle cx="0" cy="31" r="9" fill="#fff"/><g transform="translate(0,31) scale(.62)">${props[i](c)}</g>`; };
+
+// 2. Orbs: an abstract glowing core with an orbit ring, the job glyph floating inside. No face.
+const orb = i => { const [, c, dark, light] = agents[i];
+  return `<circle cx="0" cy="0" r="44" fill="${c}" opacity=".16"/><ellipse cx="0" cy="0" rx="48" ry="16" fill="none" stroke="${c}" stroke-width="2.5" transform="rotate(${-28 + i * 9})"/>
+    <circle cx="0" cy="0" r="30" fill="${grad("o" + i, light, dark, true)}"/><ellipse cx="-10" cy="-13" rx="10" ry="6" fill="#fff" opacity=".45" transform="rotate(-30 -10 -13)"/>
+    <g transform="scale(1.35)">${props[i]("#fff")}</g><circle cx="${42 - i * 3}" cy="${-22 + i * 2}" r="4.5" fill="${light}" stroke="${dark}" stroke-width="1.5"/>`; };
+
+// 3. Critters: soft creature bodies, each a different silhouette, holding their job prop.
+const bodies = ["M0,-40 c26,0 34,22 34,42 c0,22 -14,34 -34,34 c-20,0 -34,-12 -34,-34 c0,-20 8,-42 34,-42z", "M-30,-22 l8,-18 l10,12 q12,-6 24,0 l10,-12 l8,18 q8,16 6,32 c-2,18 -16,26 -36,26 c-20,0 -34,-8 -36,-26 q-2,-16 6,-32z",
+  "M0,-42 c20,0 32,14 32,34 v26 q0,8 -8,8 q-6,0 -8,-6 q-4,8 -8,8 q-6,0 -8,-8 q-2,6 -8,6 q-6,0 -8,-6 q-2,6 -8,6 q-8,0 -8,-8 v-26 c0,-20 12,-34 32,-34z", "M-34,6 c0,-30 14,-46 34,-46 c20,0 34,16 34,46 c0,20 -12,30 -34,30 c-22,0 -34,-10 -34,-30z M-30,-30 a9,9 0 1 1 12,-8 M30,-30 a9,9 0 1 0 -12,-8",
+  "M-36,8 c0,-22 16,-34 36,-34 c20,0 36,12 36,34 c0,18 -14,28 -36,28 c-22,0 -36,-10 -36,-28z M-16,-24 q-6,-18 4,-20 M16,-24 q6,-18 -4,-20", "M0,-42 l12,14 l18,-4 l-4,18 l12,12 l-14,10 l2,18 l-18,-4 l-8,14 l-8,-14 l-18,4 l2,-18 l-14,-10 l12,-12 l-4,-18 l18,4z",
+  "M-30,-10 c0,-20 12,-32 30,-32 c18,0 30,12 30,32 v30 c0,10 -8,16 -30,16 c-22,0 -30,-6 -30,-16z M-12,-40 l-6,-10 M12,-40 l6,-10"];
+const critter = i => { const [, c, dark, light] = agents[i];
+  return `<ellipse cx="0" cy="40" rx="30" ry="6" fill="#4a5ebe" opacity=".14"/><path d="${bodies[i]}" fill="${grad("c" + i, light, c)}" stroke="${dark}" stroke-width="2.6" stroke-linejoin="round"/>
+    <ellipse cx="-11" cy="-4" rx="6.5" ry="7.5" fill="#fff"/><ellipse cx="11" cy="-4" rx="6.5" ry="7.5" fill="#fff"/><circle cx="-10" cy="-3" r="3.6" fill="#0b0d24"/><circle cx="12" cy="-3" r="3.6" fill="#0b0d24"/><circle cx="-8.8" cy="-4.4" r="1.2" fill="#fff"/><circle cx="13.2" cy="-4.4" r="1.2" fill="#fff"/>
+    <path d="M-5,8 q5,5 10,0" fill="none" stroke="#0b0d24" stroke-width="2" stroke-linecap="round"/><circle cx="-19" cy="6" r="3.5" fill="#fff" opacity=".4"/><circle cx="19" cy="6" r="3.5" fill="#fff" opacity=".4"/>
+    <circle cx="26" cy="24" r="12" fill="#fff" stroke="${dark}" stroke-width="2"/><g transform="translate(26,24) scale(.78)">${props[i](dark)}</g>`; };
+
+// 4. Pixel bots: 8-bit style on a 9 by 9 grid.
+const sprites = ["..#####..|.#######.|##o###o##|#########|##.....##|.#######.|..#...#..|.##...##.", ".#.....#.|..#####..|.#######.|##o###o##|#########|.##...##.|..#####..|..#...#..", "...###...|..#####..|.#######.|##o###o##|#########|#.#####.#|..#...#..|.##...##.",
+  "..#####..|.#######.|##oo#oo##|#########|.#######.|.#.###.#.|..#...#..|..#...#..", "#.#####.#|.#######.|##o###o##|#########|#########|.#.....#.|.#.....#.|##.....##", "..#...#..|.#######.|#########|##o###o##|#########|.##...##.|.#######.|.#.#.#.#.",
+  "....#....|..#####..|.#######.|##o###o##|#########|.#######.|..#...#..|.##...##."];
+const pixel = i => { const [, c, dark, light] = agents[i]; let out = `<rect x="-42" y="-42" width="84" height="84" rx="16" fill="#0b0d24"/>`;
+  sprites[i].split("|").forEach((line, y) => [...line].forEach((cell, x) => { if (cell !== ".") out += `<rect x="${-31.5 + x * 7}" y="${-28 + y * 7}" width="7.2" height="7.2" fill="${cell === "o" ? "#fff" : y < 2 ? light : c}"/>`; }));
+  return out; };
+
+const sets = [["1 · Mascot bots", "Glossy helmet, glowing visor eyes with a different expression each, job badge on the chest.", mascot], ["2 · Orbs", "An abstract glowing AI core with an orbit ring and the job glyph inside. No face.", orb],
+  ["3 · Critters", "Soft little creatures, each a different silhouette, holding the tool for their job.", critter], ["4 · Pixel bots", "8-bit sprites on dark tiles. Retro and playful.", pixel]];
+let body = "";
+sets.forEach(([name, note, draw], row) => { const y = 132 + row * 200;
+  body += `<text x="50" y="${y - 62}" class="big">${name}</text><text x="${50 + name.length * 12.5 + 14}" y="${y - 63}" class="s">${note}</text>` +
+    agents.map(([label], i) => `<g transform="translate(${120 + i * 143},${y + 8})">${draw(i)}</g><text x="${120 + i * 143}" y="${y + 84}" text-anchor="middle" class="t">${label}</text>`).join(""); });
+document.getElementById("sheet").innerHTML = `<defs>${defs}</defs>` + body;
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge Agents mockups, set 2</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); color: #0a0c24; font: 14px/1.45 Inter, sans-serif; display: grid; grid-template-columns: 248px 1fr; overflow: hidden; }
+h1 { margin: 0; font: 600 28px/1.1 Manrope, sans-serif; letter-spacing: -.02em; }
+aside { padding: 24px 16px; display: flex; flex-direction: column; gap: 30px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px; font: 700 20px/1 Manrope, sans-serif; letter-spacing: -.04em; }
+.brand i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #5468d4, #8ea0ff); }
+nav { display: grid; gap: 4px; }
+nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; color: #666d8c; font-weight: 500; }
+nav a::before { content: ""; width: 16px; height: 16px; border-radius: 5px; background: currentColor; opacity: .75; }
+nav a.on { background: rgba(255,255,255,.72); color: #0a0c24; }
+main { padding: 0 28px 20px; display: grid; grid-template-rows: 64px 1fr; min-height: 0; }
+header { display: flex; align-items: center; justify-content: space-between; }
+.live { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.55); border: 1px solid #fff; font-weight: 500; font-size: 13px; }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2fa24a; box-shadow: 0 0 0 4px rgba(47,162,74,.2); }
+.stage { display: none; border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.55); box-shadow: 0 10px 30px rgba(74,94,190,.10), inset 0 1px 0 rgba(255,255,255,.7); overflow: hidden; min-height: 0; }
+.stage.dark { background: radial-gradient(900px 600px at 50% 50%, #1b2260 0%, #0b0d24 70%); border-color: #2a3170; }
+.stage svg { width: 100%; height: 100%; display: block; }
+body[data-d="1"] .d1, body[data-d="2"] .d2, body[data-d="3"] .d3, body[data-d="4"] .d4 { display: block; }
+text { font-family: Inter, sans-serif; }
+.t { font: 600 14px Inter, sans-serif; fill: #0a0c24; }
+.s { font: 400 12px Inter, sans-serif; fill: #666d8c; }
+.big { font: 700 26px Manrope, sans-serif; fill: #0a0c24; letter-spacing: -.02em; }
+.cap { font: 600 11px Inter, sans-serif; fill: #666d8c; letter-spacing: .08em; }
+.w { fill: #fff; }
+</style>
+</head>
+<body>
+<aside><div class="brand"><i></i>ClaimForge</div><nav><a>Home</a><a>Cases</a><a class="on">Agents</a><a>Performance</a></nav></aside>
+<main>
+<header><h1>Agents</h1><div class="live">Live · 3 cases in flight</div></header>
+
+<!-- 1. Lab bench -->
+<section class="stage d1"><svg viewBox="0 0 1000 700">
+  <defs>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#4a5ebe" flood-opacity=".22"/></filter>
+    <g id="slip"><rect x="-27" y="-17" width="54" height="34" rx="5" fill="#fff" filter="url(#sh)"/><rect x="-19" y="-9" width="24" height="3" rx="1.5" fill="#c3cdf0"/><rect x="-19" y="-2" width="34" height="3" rx="1.5" fill="#dfe5f8"/></g>
+  </defs>
+  <text x="50" y="62" class="cap">THE BENCH</text><text x="50" y="92" class="big">Every claim passes through seven instruments</text>
+  <!-- shelf and bench -->
+  <rect x="40" y="430" width="920" height="24" rx="12" fill="#fff" filter="url(#sh)"/>
+  <rect x="80" y="454" width="14" height="60" rx="5" fill="#dfe5f8"/><rect x="906" y="454" width="14" height="60" rx="5" fill="#dfe5f8"/>
+  <path d="M60,418 H940" stroke="#93a5f3" stroke-width="3" stroke-dasharray="2 11" stroke-linecap="round"/>
+  <!-- glows for instruments that are working -->
+  <g opacity=".22"><circle cx="370" cy="372" r="62" fill="#1d6ff2"/><circle cx="500" cy="372" r="62" fill="#f59f1b"/><circle cx="890" cy="372" r="62" fill="#7b61ff"/></g>
+  <!-- intake tray -->
+  <g transform="translate(110,430)"><path d="M-36,0 L-27,-24 H27 L36,0Z" fill="#19b5c9"/><rect x="-22" y="-34" width="44" height="6" rx="2" fill="#fff"/><rect x="-22" y="-43" width="44" height="6" rx="2" fill="#fff"/><rect x="-22" y="-52" width="44" height="6" rx="2" fill="#e5f7fa"/></g>
+  <!-- clipboard -->
+  <g transform="translate(240,430)"><rect x="-26" y="-82" width="52" height="76" rx="7" fill="#5468d4"/><rect x="-11" y="-90" width="22" height="14" rx="4" fill="#2f3f9e"/><g fill="#fff"><rect x="-17" y="-64" width="34" height="4" rx="2"/><rect x="-17" y="-52" width="26" height="4" rx="2"/><rect x="-17" y="-40" width="34" height="4" rx="2"/><rect x="-17" y="-28" width="18" height="4" rx="2"/></g></g>
+  <!-- policy binder -->
+  <g transform="translate(370,430)"><rect x="-30" y="-74" width="60" height="74" rx="6" fill="#1d6ff2"/><rect x="-30" y="-74" width="13" height="74" rx="6" fill="#1552bd"/><rect x="-8" y="-58" width="30" height="16" rx="3" fill="#fff"/></g>
+  <!-- scale -->
+  <g transform="translate(500,430)"><rect x="-24" y="-9" width="48" height="9" rx="4" fill="#f59f1b"/><rect x="-3.5" y="-80" width="7" height="72" rx="3" fill="#f59f1b"/><path d="M-38,-70 L38,-82" stroke="#f59f1b" stroke-width="6" stroke-linecap="round"/><path d="M-52,-46 A14,10 0 0 0 -24,-46Z" fill="#8a5200"/><path d="M24,-58 A14,10 0 0 0 52,-58Z" fill="#8a5200"/><path d="M-38,-70 V-46 M38,-82 V-58" stroke="#8a5200" stroke-width="2"/></g>
+  <!-- microscope -->
+  <g transform="translate(630,430)"><rect x="-30" y="-9" width="60" height="9" rx="4" fill="#2fa24a"/><path d="M14,-9 V-40 C14,-62 -6,-66 -6,-66" fill="none" stroke="#2fa24a" stroke-width="8" stroke-linecap="round"/><rect x="-22" y="-98" width="16" height="46" rx="5" fill="#17803a" transform="rotate(-18 -14 -75)"/><rect x="-26" y="-34" width="34" height="6" rx="3" fill="#17803a"/></g>
+  <!-- magnifier -->
+  <g transform="translate(760,430)"><circle cx="-6" cy="-58" r="24" fill="#fff" stroke="#ec3fd3" stroke-width="8"/><path d="M12,-40 L32,-10" stroke="#ec3fd3" stroke-width="10" stroke-linecap="round"/><path d="M-16,-62 A12,12 0 0 1 -4,-72" fill="none" stroke="#f7b8ee" stroke-width="4" stroke-linecap="round"/></g>
+  <!-- stamp -->
+  <g transform="translate(890,430)"><circle cx="0" cy="-74" r="14" fill="#7b61ff"/><rect x="-6" y="-64" width="12" height="28" fill="#7b61ff"/><rect x="-28" y="-40" width="56" height="20" rx="6" fill="#5236d6"/></g>
+  <!-- slips moving along the bench -->
+  <use href="#slip" x="175" y="398" transform="rotate(-6 175 398)"/><text x="175" y="412" text-anchor="middle" class="s" style="font-size:10px">$84</text>
+  <use href="#slip" x="436" y="398" transform="rotate(4 436 398)"/><text x="436" y="412" text-anchor="middle" class="s" style="font-size:10px">$5,420</text>
+  <use href="#slip" x="890" y="408"/><text x="890" y="413" text-anchor="middle" style="font:700 9px Inter;fill:#17803a;letter-spacing:.06em">VERIFIED</text>
+  <!-- what each working instrument is doing -->
+  <g font-size="12" font-weight="600" text-anchor="middle">
+    <rect x="296" y="268" width="148" height="28" rx="14" fill="#fff" filter="url(#sh)"/><text x="370" y="286" fill="#1552bd">Reading the payer policy</text>
+    <rect x="432" y="228" width="136" height="28" rx="14" fill="#fff" filter="url(#sh)"/><text x="500" y="246" fill="#8a5200">Weighing $5,420 vs $0</text>
+    <rect x="826" y="268" width="128" height="28" rx="14" fill="#fff" filter="url(#sh)"/><text x="890" y="286" fill="#5236d6">Stamping CASE-100004</text>
+  </g>
+  <!-- labels -->
+  <g text-anchor="middle">
+    <text x="110" y="492" class="t">Screening</text><text x="110" y="510" class="s">Intake tray</text>
+    <text x="240" y="492" class="t">Resolution</text><text x="240" y="510" class="s">Case clipboard</text>
+    <text x="370" y="492" class="t">Coverage</text><text x="370" y="510" class="s">Policy binder</text>
+    <text x="500" y="492" class="t">Audit</text><text x="500" y="510" class="s">Payment scale</text>
+    <text x="630" y="492" class="t">Evidence</text><text x="630" y="510" class="s">Microscope</text>
+    <text x="760" y="492" class="t">Critic</text><text x="760" y="510" class="s">Magnifier</text>
+    <text x="890" y="492" class="t">Validator</text><text x="890" y="510" class="s">Verdict stamp</text>
+  </g>
+  <!-- out trays -->
+  <g><rect x="250" y="566" width="230" height="74" rx="16" fill="#cfeed8"/><text x="270" y="596" class="cap" style="fill:#14602a">SUBMITTED AUTOMATICALLY</text><text x="270" y="626" class="big" style="fill:#14602a">200 cases</text>
+     <rect x="500" y="566" width="230" height="74" rx="16" fill="#fbdca6"/><text x="520" y="596" class="cap" style="fill:#734708">SENT TO A PERSON</text><text x="520" y="626" class="big" style="fill:#734708">12 cases</text>
+     <rect x="750" y="566" width="210" height="74" rx="16" fill="#fff" filter="url(#sh)"/><text x="770" y="596" class="cap">RECOVERED</text><text x="770" y="626" class="big">$48,210</text></g>
+</svg></section>
+
+<!-- 2. Money river -->
+<section class="stage d2"><svg viewBox="0 0 1000 700">
+  <defs><linearGradient id="riv" x1="0" x2="1"><stop offset="0" stop-color="#93a5f3"/><stop offset="1" stop-color="#5468d4"/></linearGradient>
+    <filter id="sh2" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#4a5ebe" flood-opacity=".25"/></filter></defs>
+  <text x="50" y="62" class="cap">THE RIVER</text><text x="50" y="92" class="big">Follow the money from flagged to recovered</text>
+  <!-- main stream and the branch that leaves after investigation -->
+  <path d="M40,200 H640 V464 H40Z" fill="url(#riv)" opacity=".9"/>
+  <path d="M40,464 H400 C640,464 660,556 820,556 V592 C660,592 640,500 400,500 H40Z" fill="#b9c0d8"/>
+  <!-- ribbons after verification -->
+  <path d="M640,200 C730,200 730,150 820,150 V318 C730,318 730,368 640,368Z" fill="#2fa24a"/>
+  <path d="M640,368 C730,368 730,346 820,346 V389 C730,389 730,411 640,411Z" fill="#5468d4"/>
+  <path d="M640,411 C730,411 730,416 820,416 V448 C730,448 730,443 640,443Z" fill="#93a5f3"/>
+  <path d="M640,443 C730,443 730,474 820,474 V495 C730,495 730,464 640,464Z" fill="#f7b500"/>
+  <!-- current -->
+  <g fill="#fff" opacity=".75"><circle cx="90" cy="250" r="3"/><circle cx="130" cy="330" r="2.5"/><circle cx="250" cy="280" r="3"/><circle cx="300" cy="410" r="2.5"/><circle cx="470" cy="240" r="3"/><circle cx="520" cy="360" r="2.5"/><circle cx="580" cy="300" r="3"/><circle cx="720" cy="230" r="3"/><circle cx="800" cy="200" r="2.5"/><circle cx="850" cy="260" r="3"/></g>
+  <!-- gates: where agents act on the stream -->
+  <g filter="url(#sh2)"><rect x="170" y="176" width="22" height="348" rx="11" fill="#fff"/><rect x="390" y="176" width="22" height="348" rx="11" fill="#fff"/><rect x="630" y="176" width="22" height="312" rx="11" fill="#fff"/></g>
+  <g stroke="#fff" stroke-width="4">
+    <circle cx="181" cy="350" r="17" fill="#19b5c9"/>
+    <circle cx="401" cy="236" r="17" fill="#5468d4"/><circle cx="401" cy="296" r="17" fill="#1d6ff2"/><circle cx="401" cy="356" r="17" fill="#f59f1b"/><circle cx="401" cy="416" r="17" fill="#2fa24a"/>
+    <circle cx="641" cy="290" r="17" fill="#ec3fd3"/><circle cx="641" cy="370" r="17" fill="#7b61ff"/>
+  </g>
+  <g text-anchor="middle"><text x="181" y="150" class="t">Screening</text><text x="181" y="167" class="s">flags the claim</text>
+    <text x="401" y="150" class="t">Investigation</text><text x="401" y="167" class="s">Resolution · Coverage · Audit · Evidence</text>
+    <text x="641" y="150" class="t">Verification</text><text x="641" y="167" class="s">Critic · Validator</text></g>
+  <text x="56" y="322" class="cap w">FLAGGED</text><text x="56" y="352" class="big w">$86,400</text>
+  <!-- where it ends up -->
+  <g><text x="834" y="226" class="t">Recovered</text><text x="834" y="252" class="big" style="fill:#14602a">$48,210</text>
+     <text x="834" y="364" class="t">Waiting on you</text><text x="834" y="382" class="s">$12,480</text>
+     <text x="834" y="430" class="t">In progress</text><text x="834" y="446" class="s">$9,300</text>
+     <text x="834" y="486" class="t">Waiting on records</text><text x="834" y="502" class="s">$6,110</text>
+     <text x="834" y="572" class="t">No recovery</text><text x="834" y="589" class="s">$10,300</text></g>
+  <g font-size="12" font-weight="600"><rect x="430" y="340" width="176" height="30" rx="15" fill="#fff" filter="url(#sh2)"/><text x="446" y="360" fill="#8a5200">Audit: recomputing $5,420</text>
+     <rect x="668" y="274" width="170" height="30" rx="15" fill="#fff" filter="url(#sh2)"/><text x="684" y="294" fill="#a8168f">Critic: challenging $200</text></g>
+</svg></section>
+
+<!-- 3. Subway map -->
+<section class="stage d3"><svg viewBox="0 0 1000 700">
+  <text x="50" y="62" class="cap">THE MAP</text><text x="50" y="92" class="big">Each denial type rides its own line</text>
+  <g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M90,340 H380 L460,220 H560 L640,340 H790 L870,460 H930" stroke="#1d6ff2"/>
+    <path d="M90,351 H380 H640 H790 L870,231 H930" stroke="#f59f1b"/>
+    <path d="M90,362 H380 L460,482 H560 L640,362 H790 L878,231 H930" stroke="#2fa24a" transform="translate(0,0)"/>
+  </g>
+  <!-- stations -->
+  <g fill="#fff" stroke="#0a0c24" stroke-width="4">
+    <rect x="78" y="326" width="24" height="50" rx="12"/><rect x="208" y="326" width="24" height="50" rx="12"/><rect x="368" y="326" width="24" height="50" rx="12"/>
+    <circle cx="510" cy="220" r="12"/><circle cx="510" cy="351" r="12"/><circle cx="510" cy="482" r="12"/>
+    <rect x="628" y="326" width="24" height="50" rx="12"/><rect x="778" y="326" width="24" height="50" rx="12"/>
+    <circle cx="930" cy="231" r="14"/><circle cx="930" cy="460" r="14"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="90" y="404" class="t">Intake</text><text x="220" y="404" class="t">Screening</text><text x="380" y="404" class="t">Resolution</text><text x="380" y="421" class="s">case owner</text>
+    <text x="510" y="192" class="t">Coverage</text><text x="510" y="324" class="t">Audit</text><text x="510" y="516" class="t">Evidence</text>
+    <text x="640" y="404" class="t">Critic</text><text x="790" y="404" class="t">Validator</text>
+    <text x="930" y="200" class="t">Auto-submitted</text><text x="930" y="496" class="t">Human review</text><text x="930" y="513" class="s">above $1,000</text>
+  </g>
+  <!-- trains: cases in flight -->
+  <g font-size="11" font-weight="700" fill="#fff" text-anchor="middle">
+    <rect x="278" y="330" width="58" height="20" rx="7" fill="#1d6ff2" stroke="#fff" stroke-width="2"/><text x="307" y="344">$5,420</text>
+    <rect x="560" y="341" width="48" height="20" rx="7" fill="#f59f1b" stroke="#fff" stroke-width="2"/><text x="584" y="355">$200</text>
+    <rect x="690" y="352" width="44" height="20" rx="7" fill="#2fa24a" stroke="#fff" stroke-width="2"/><text x="712" y="366">$84</text>
+    <rect x="122" y="341" width="44" height="20" rx="7" fill="#f59f1b" stroke="#fff" stroke-width="2"/><text x="144" y="355">$350</text>
+  </g>
+  <g><rect x="50" y="560" width="900" height="84" rx="16" fill="#fff" opacity=".7"/>
+    <g font-size="13"><circle cx="84" cy="590" r="7" fill="#1d6ff2"/><text x="100" y="595" class="t">Authorization line</text><text x="100" y="618" class="s">1 train · stops at Coverage</text>
+      <circle cx="324" cy="590" r="7" fill="#f59f1b"/><text x="340" y="595" class="t">Underpayment line</text><text x="340" y="618" class="s">2 trains · stops at Audit</text>
+      <circle cx="574" cy="590" r="7" fill="#2fa24a"/><text x="590" y="595" class="t">Timely filing line</text><text x="590" y="618" class="s">1 train · stops at Evidence</text>
+      <text x="800" y="595" class="cap">ARRIVED TODAY</text><text x="800" y="624" class="big">212</text></g></g>
+</svg></section>
+
+<!-- 4. Solar system -->
+<section class="stage dark d4"><svg viewBox="0 0 1000 700">
+  <defs><radialGradient id="sun"><stop offset="0" stop-color="#fff6c9"/><stop offset=".55" stop-color="#ffc94a"/><stop offset="1" stop-color="#ff8a1f"/></radialGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#ffc94a" stop-opacity=".45"/><stop offset="1" stop-color="#ffc94a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tail" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient></defs>
+  <text x="50" y="62" class="cap" style="fill:#8990b8">THE ORBIT</text><text x="50" y="92" class="big w">Cases spiral inward until the money lands</text>
+  <g fill="#fff" opacity=".5"><circle cx="120" cy="560" r="1.5"/><circle cx="230" cy="140" r="1.2"/><circle cx="860" cy="130" r="1.6"/><circle cx="930" cy="600" r="1.2"/><circle cx="640" cy="640" r="1.4"/><circle cx="420" cy="610" r="1.1"/><circle cx="780" cy="560" r="1.3"/><circle cx="70" cy="330" r="1.2"/><circle cx="950" cy="300" r="1.4"/><circle cx="560" cy="120" r="1.1"/></g>
+  <g fill="none" stroke="#3a4390" stroke-width="1.5" stroke-dasharray="3 7"><ellipse cx="500" cy="370" rx="420" ry="250"/><ellipse cx="500" cy="370" rx="300" ry="180"/><ellipse cx="500" cy="370" rx="175" ry="105"/></g>
+  <circle cx="500" cy="370" r="130" fill="url(#halo)"/><circle cx="500" cy="370" r="64" fill="url(#sun)"/>
+  <text x="500" y="366" text-anchor="middle" style="font:700 22px Manrope;fill:#3d2500">$48,210</text><text x="500" y="386" text-anchor="middle" style="font:600 11px Inter;fill:#6b4300">recovered</text>
+  <!-- comets: cases in flight -->
+  <g stroke-linecap="round" fill="none"><path d="M150,230 Q250,170 345,196" stroke="url(#tail)" stroke-width="5"/><path d="M880,560 Q820,520 760,496" stroke="url(#tail)" stroke-width="4"/><path d="M700,300 Q640,318 590,346" stroke="url(#tail)" stroke-width="4"/></g>
+  <g fill="#fff"><circle cx="345" cy="196" r="6"/><circle cx="760" cy="496" r="5"/><circle cx="590" cy="346" r="5"/></g>
+  <g font-size="11" font-weight="600"><rect x="214" y="146" width="130" height="24" rx="12" fill="#fff"/><text x="226" y="162" fill="#0a0c24">CASE-10423 $5,420</text>
+    <rect x="778" y="514" width="126" height="24" rx="12" fill="#fff"/><text x="790" y="530" fill="#0a0c24">CASE-100011 $200</text>
+    <rect x="600" y="270" width="122" height="24" rx="12" fill="#fff"/><text x="612" y="286" fill="#0a0c24">CASE-100004 $84</text></g>
+  <!-- planets: agents -->
+  <g stroke="#0b0d24" stroke-width="3">
+    <circle cx="105" cy="284" r="20" fill="#19b5c9"/><circle cx="895" cy="455" r="15" fill="#5ecfdd"/>
+    <circle cx="397" cy="201" r="24" fill="#8194ff"/><circle cx="730" cy="254" r="19" fill="#1d6ff2"/><circle cx="730" cy="486" r="19" fill="#f59f1b"/><circle cx="270" cy="486" r="19" fill="#2fa24a"/>
+    <circle cx="328" cy="352" r="17" fill="#ec3fd3"/><circle cx="672" cy="352" r="17" fill="#a48dff"/>
+  </g>
+  <circle cx="397" cy="201" r="33" fill="none" stroke="#8194ff" stroke-opacity=".5" stroke-width="2"/><circle cx="730" cy="486" r="28" fill="none" stroke="#f59f1b" stroke-opacity=".5" stroke-width="2"/>
+  <g text-anchor="middle" font-size="13" font-weight="600" fill="#eef0ff">
+    <text x="105" y="326">Screening</text><text x="895" y="490">Router</text><text x="397" y="250">Resolution</text><text x="730" y="232">Coverage</text><text x="730" y="530">Audit</text><text x="270" y="526">Evidence</text><text x="328" y="390">Critic</text><text x="672" y="390">Validator</text>
+  </g>
+  <g text-anchor="middle" font-size="11" fill="#8990b8"><text x="397" y="266">leading the case</text><text x="730" y="546">recomputing the rate</text></g>
+  <g font-size="12" fill="#8990b8"><text x="50" y="650">Outer orbit: screening</text><text x="230" y="650">·  Middle: investigation</text><text x="410" y="650">·  Inner: verification</text><text x="580" y="650">·  Centre: money recovered</text></g>
+</svg></section>
+</main>
+<script>document.body.dataset.d = new URLSearchParams(location.search).get("d") || "1";</script>
+</body>
+</html>

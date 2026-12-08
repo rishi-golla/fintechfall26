@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge Home mockup</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+
+/* Direction A: refined light glass */
+body.a {
+  --page: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%);
+  --side: transparent; --side-ink: #0a0c24; --side-muted: #5a6183; --side-active: rgba(255,255,255,.72); --side-line: transparent;
+  --card: rgba(255,255,255,.52); --card-line: rgba(255,255,255,.9); --card-shadow: 0 10px 30px rgba(74,94,190,.10), 0 1px 0 rgba(255,255,255,.7) inset;
+  --ink: #0a0c24; --text: #454b60; --muted: #666d8c; --accent: #5468d4; --accent-soft: #b0c2ff; --track: rgba(255,255,255,.6);
+  --good: #17803a; --good-bg: #cfeed8; --warn: #8a5200; --warn-bg: #fbdca6; --row: rgba(255,255,255,.42); --grid: #c3cdf0;
+  --radius: 20px; --mark-a: #5468d4; --mark-b: #8ea0ff;
+}
+/* Direction B: dark */
+body.b {
+  --page: radial-gradient(1200px 600px at 78% -10%, #242c66 0%, transparent 60%), #0b0d1c;
+  --side: #0f1226; --side-ink: #eef0ff; --side-muted: #8990b8; --side-active: rgba(126,146,255,.16); --side-line: #1c2040;
+  --card: #13162c; --card-line: #20254a; --card-shadow: 0 16px 40px rgba(0,0,0,.35);
+  --ink: #f2f4ff; --text: #b6bcdc; --muted: #8088b0; --accent: #8194ff; --accent-soft: #2a3170; --track: #1d2144;
+  --good: #5fe08b; --good-bg: rgba(95,224,139,.14); --warn: #ffc56b; --warn-bg: rgba(255,197,107,.14); --row: #181c38; --grid: #262b54;
+  --radius: 18px; --mark-a: #8194ff; --mark-b: #c0c9ff;
+}
+/* Direction C: dense professional */
+body.c {
+  --page: #f6f7fb;
+  --side: #10132b; --side-ink: #ffffff; --side-muted: #9aa1c6; --side-active: rgba(255,255,255,.10); --side-line: transparent;
+  --card: #ffffff; --card-line: #e4e7f2; --card-shadow: 0 1px 2px rgba(16,19,43,.05);
+  --ink: #10132b; --text: #434964; --muted: #6c7392; --accent: #4257d6; --accent-soft: #e3e8ff; --track: #eef0f8;
+  --good: #137a37; --good-bg: #dcf3e3; --warn: #8a5200; --warn-bg: #fdecc8; --row: #f7f8fc; --grid: #e4e7f2;
+  --radius: 12px; --mark-a: #5d73ff; --mark-b: #a9b6ff;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--page); color: var(--ink); font: 14px/1.5 Inter, sans-serif; display: grid; grid-template-columns: 248px 1fr; overflow: hidden; }
+h1, h2, p { margin: 0; }
+svg { display: block; flex-shrink: 0; }
+
+aside { background: var(--side); border-right: 1px solid var(--side-line); color: var(--side-ink); padding: 24px 16px 20px; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 30px; font: 700 20px/1 Manrope, sans-serif; letter-spacing: -.04em; }
+nav { display: grid; gap: 4px; }
+nav a, .foot a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; color: var(--side-muted); font-weight: 500; text-decoration: none; }
+nav a.on { background: var(--side-active); color: var(--side-ink); }
+nav a b { margin-left: auto; font-weight: 600; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; }
+.label { padding: 22px 12px 8px; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--side-muted); }
+.foot { margin-top: auto; display: grid; gap: 12px; }
+.user { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--side-active); }
+.user i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--mark-a), var(--mark-b)); color: #fff; font: 700 12px Manrope, sans-serif; font-style: normal; }
+.user span { font-weight: 600; font-size: 13px; line-height: 1.25; }
+.user small { display: block; font-weight: 400; color: var(--side-muted); }
+
+main { padding: 26px 28px 24px; display: grid; grid-template-rows: auto auto 1fr; gap: 18px; min-width: 0; align-content: start; }
+header { display: flex; align-items: center; gap: 16px; }
+header h1 { font: 600 28px/1.1 Manrope, sans-serif; letter-spacing: -.02em; }
+header p { color: var(--muted); margin-top: 4px; }
+.search { margin-left: auto; display: flex; align-items: center; gap: 9px; width: 280px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--card-line); color: var(--muted); }
+.search kbd { margin-left: auto; font: 500 11px Inter, sans-serif; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--card-line); }
+.seg { display: flex; padding: 3px; border-radius: 999px; background: var(--accent-soft); font-weight: 500; font-size: 13px; }
+.seg span { padding: 6px 16px; border-radius: 999px; color: var(--text); }
+.seg .on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(20,30,90,.18); }
+body.a .seg .on { background: #eef1ff; }
+
+.card { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 22px 24px; min-width: 0; }
+body.a .card { backdrop-filter: blur(14px); }
+.eyebrow { color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: .02em; }
+.card h2 { font: 600 16px/1.3 Manrope, sans-serif; letter-spacing: -.01em; }
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.head a { color: var(--accent); font-weight: 600; font-size: 13px; text-decoration: none; }
+
+.top { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
+.hero { padding: 28px 30px 30px; }
+.hero strong { display: block; font: 700 64px/1.05 Manrope, sans-serif; letter-spacing: -.035em; margin: 10px 0 8px; font-variant-numeric: tabular-nums; }
+.delta { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--good-bg); color: var(--good); font-weight: 600; font-size: 12px; vertical-align: middle; margin-left: 10px; letter-spacing: 0; }
+.hero p { color: var(--text); }
+.bar { display: flex; gap: 3px; height: 12px; margin: 28px 0 16px; border-radius: 999px; overflow: hidden; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--text); font-size: 13px; }
+.legend span { display: flex; align-items: center; gap: 7px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; }
+.legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.cta { display: flex; flex-direction: column; }
+.cta strong { font: 700 36px/1.1 Manrope, sans-serif; letter-spacing: -.03em; margin: 8px 0 6px; font-variant-numeric: tabular-nums; }
+.cta p { color: var(--text); }
+.queue { display: grid; gap: 8px; margin: 14px 0 16px; }
+.queue div { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 10px; background: var(--row); font-size: 13px; color: var(--text); }
+.queue b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.btn { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 8px 18px rgba(84,104,212,.32); }
+
+.bottom { display: grid; grid-template-columns: 1.2fr 1fr 1.1fr; gap: 18px; min-height: 0; align-items: start; }
+.chart svg { width: 100%; height: auto; overflow: visible; }
+.axis { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.meter { margin-bottom: 15px; }
+.meter div { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text); font-size: 13px; }
+.meter b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.meter i { display: block; height: 8px; border-radius: 999px; background: var(--track); }
+.meter i u { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.feed { display: grid; gap: 8px; }
+.feed div { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: var(--row); }
+.feed em { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--good-bg); color: var(--good); font-style: normal; }
+.feed em.held { background: var(--track); color: var(--muted); }
+.feed span { font-weight: 500; font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.feed small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.feed b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.feed b.gain { color: var(--good); }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+body.b .tag { color: #c5ceff; }
+
+/* C is denser: KPI strip, smaller hero, a work table on the page */
+.kpis, .work { display: none; }
+body.c main { gap: 14px; padding: 20px 24px; grid-template-rows: auto auto auto 1fr; }
+body.c header h1 { font-size: 22px; }
+body.c .top { display: none; }
+body.c .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+body.c .kpis .card { padding: 16px 18px; }
+body.c .kpis strong { display: block; font: 700 28px/1.15 Manrope, sans-serif; letter-spacing: -.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+body.c .kpis small { color: var(--muted); }
+body.c .kpis .delta { margin-left: 8px; }
+body.c .bottom { grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+body.c .card { padding: 16px 18px; }
+body.c .work { display: block; padding: 0; overflow: hidden; }
+body.c .work .head { padding: 14px 18px; margin: 0; border-bottom: 1px solid var(--card-line); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); background: var(--row); }
+td { padding: 10px 18px; border-top: 1px solid var(--card-line); color: var(--text); }
+td b { color: var(--ink); }
+td:last-child, th:last-child { text-align: right; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--warn-bg); color: var(--warn); }
+.pill.ok { background: var(--good-bg); color: var(--good); }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--mark-a)"/><stop offset="1" stop-color="var(--mark-b)"/></linearGradient></defs>
+      <rect width="30" height="30" rx="9" fill="url(#m)"/><path d="M8 19.5l5-5 3.4 3.4L22 11.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.6 11h4.9v4.9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    ClaimForge
+  </div>
+  <nav>
+    <a class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm10 0a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM3 17a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm10-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/></svg>Home</a>
+    <a><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm9 0v5h5zM8 13h8v1.8H8zm0 4h6v1.8H8z"/></svg>Cases<b>12</b></a>
+    <a><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3 3 0 0 1 1 5.8V10h5a2 2 0 0 1 2 2v2.2a3 3 0 1 1-2 0V12h-5v2.2a3 3 0 1 1-2 0V12H6v2.2a3 3 0 1 1-2 0V12a2 2 0 0 1 2-2h5V7.8A3 3 0 0 1 12 2z"/></svg>Agents</a>
+    <a><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 13h3.5v8H4zm6.2-6h3.6v14h-3.6zM16.5 3H20v18h-3.5z"/></svg>Performance</a>
+  </nav>
+  <div class="foot">
+    <a><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2h-1v5.2l5.4 9A2 2 0 0 1 17.7 21H6.3a2 2 0 0 1-1.7-2.8l5.4-9V4H9z"/></svg>Demo tools</a>
+    <div class="user"><i>JM</i><span>Jordan Mills<small>Denials analyst</small></span></div>
+  </div>
+</aside>
+<main>
+  <header>
+    <div><h1>Home</h1><p>Bayview Diagnostics · last 30 days</p></div>
+    <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search cases, payers, CPT<kbd>/</kbd></div>
+    <div class="seg"><span>7d</span><span class="on">30d</span><span>Quarter</span></div>
+  </header>
+
+  <section class="kpis">
+    <div class="card"><span class="eyebrow">Recovered</span><strong>$48,210<span class="delta">+18%</span></strong><small>from 212 payer decisions</small></div>
+    <div class="card"><span class="eyebrow">Waiting on approval</span><strong>$12,480</strong><small>12 cases need a person</small></div>
+    <div class="card"><span class="eyebrow">Handled automatically</span><strong>94%</strong><small>200 of 212 submissions</small></div>
+    <div class="card"><span class="eyebrow">Expiring in 14 days</span><strong>$3,150</strong><small>4 cases near filing deadline</small></div>
+  </section>
+
+  <section class="top">
+    <div class="card hero">
+      <span class="eyebrow">Recovered for Bayview Diagnostics</span>
+      <strong>$48,210<span class="delta"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17 17 5M8 5h9v9"/></svg>18% vs last month</span></strong>
+      <p>Out of $86,400 flagged across 540 cases. 94% of payer submissions needed no manual approval.</p>
+      <div class="bar"><i style="flex:48.2;background:#2fa24a"></i><i style="flex:12.5;background:var(--accent)"></i><i style="flex:9.3;background:#93a5f3"></i><i style="flex:6.1;background:#f7b500"></i><i style="flex:10.3;background:#b9c0d8"></i></div>
+      <div class="legend"><span><i style="background:#2fa24a"></i>Recovered <b>$48,210</b></span><span><i style="background:var(--accent)"></i>Ready to recover <b>$12,480</b></span><span><i style="background:#93a5f3"></i>In progress <b>$9,300</b></span><span><i style="background:#f7b500"></i>Waiting <b>$6,110</b></span><span><i style="background:#b9c0d8"></i>No recovery <b>$10,300</b></span></div>
+    </div>
+    <div class="card cta">
+      <span class="eyebrow">Waiting on your approval</span>
+      <strong>$12,480</strong>
+      <p>12 cases need a person before they go to payers.</p>
+      <div class="queue"><div>Above the $1,000 limit <b>7</b></div><div>Flagged by model review <b>3</b></div><div>Random quality sample <b>2</b></div></div>
+      <a class="btn">Review and approve<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </section>
+
+  <section class="card work">
+    <div class="head"><h2>Needs your approval <span class="tag">12</span></h2><a>Open all cases</a></div>
+    <table><thead><tr><th>Case</th><th>Payer</th><th>Why it needs you</th><th>Deadline</th><th>At stake</th></tr></thead><tbody>
+      <tr><td><b>Authorization denial · 81479</b></td><td>Golden State Health Plan</td><td><span class="pill">Above $1,000 limit</span></td><td>Jan 1</td><td><b>$5,420</b></td></tr>
+      <tr><td><b>Timely filing · 80053</b></td><td>Pacific Shield</td><td><span class="pill">Model review flagged</span></td><td>Dec 20</td><td><b>$1,860</b></td></tr>
+      <tr><td><b>Underpayment · 87635</b></td><td>CalCare Medicaid</td><td><span class="pill ok">Quality sample</span></td><td>Jan 14</td><td><b>$350</b></td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="bottom">
+    <div class="card chart">
+      <div class="head"><h2>Recovered over time</h2><a>Export</a></div>
+      <svg viewBox="0 0 420 150"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+        <g stroke="var(--grid)" stroke-dasharray="6 7"><line x1="0" x2="420" y1="10" y2="10"/><line x1="0" x2="420" y1="45" y2="45"/><line x1="0" x2="420" y1="80" y2="80"/><line x1="0" x2="420" y1="115" y2="115"/></g>
+        <path d="M0,138 C40,136 60,124 95,118 S150,104 185,92 S245,84 275,62 S340,40 370,30 S405,18 420,14 L420,150 L0,150Z" fill="url(#g)"/>
+        <path d="M0,138 C40,136 60,124 95,118 S150,104 185,92 S245,84 275,62 S340,40 370,30 S405,18 420,14" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="420" cy="14" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/></svg>
+      <div class="axis"><span>Nov 7</span><span>Nov 17</span><span>Nov 27</span><span>Dec 6</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Open money</h2><div class="seg"><span class="on">Payer</span><span>Reason</span></div></div>
+      <div class="meter"><div>Golden State Health Plan <b>$14,200</b></div><i><u style="width:100%"></u></i></div>
+      <div class="meter"><div>Pacific Shield <b>$6,940</b></div><i><u style="width:49%"></u></i></div>
+      <div class="meter"><div>CalCare Medicaid <b>$4,060</b></div><i><u style="width:29%"></u></i></div>
+      <div class="meter"><div>Medicare <b>$2,690</b></div><i><u style="width:19%"></u></i></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Latest payer decisions</h2><a>View all</a></div>
+      <div class="feed">
+        <div><em><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></em><span>Pacific Shield<small>Appeal overturned <span class="tag">Auto</span></small></span><b class="gain">+$840</b></div>
+        <div><em><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></em><span>Golden State Health Plan<small>Appeal overturned</small></span><b class="gain">+$5,420</b></div>
+        <div><em class="held"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg></em><span>CalCare Medicaid<small>Denial upheld <span class="tag">Auto</span></small></span><b>$0</b></div>
+        <div><em><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></em><span>Medicare<small>Corrected claim paid <span class="tag">Auto</span></small></span><b class="gain">+$420</b></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>document.body.className = new URLSearchParams(location.search).get("d") || "a";</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge agent characters</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); padding: 24px; box-sizing: border-box; }
+.card { height: 100%; border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.55); box-shadow: 0 10px 30px rgba(74,94,190,.10); overflow: hidden; }
+svg { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body><div class="card"><svg viewBox="0 0 1160 760" id="sheet"></svg></div>
+<script>
+// name, light, base, dark, body silhouette
+const agents = [
+  ["Screening", "#9af3fb", "#19b5c9", "#07606d", "M0,-40 C40,-40 60,-14 60,14 C60,42 36,56 0,56 C-36,56 -60,42 -60,14 C-60,-14 -40,-40 0,-40Z"],
+  ["Resolution", "#b9c4ff", "#5468d4", "#27358f", "M0,-56 C34,-56 50,-22 50,12 C50,42 30,56 0,56 C-30,56 -50,42 -50,12 C-50,-22 -34,-56 0,-56Z"],
+  ["Coverage", "#a9ceff", "#1d6ff2", "#0d3f96", "M-28,-50 H28 C46,-50 52,-38 52,-22 V26 C52,46 40,56 22,56 H-22 C-40,56 -52,46 -52,26 V-22 C-52,-38 -46,-50 -28,-50Z"],
+  ["Audit", "#ffe0a3", "#f59f1b", "#a55a00", "M0,-58 C22,-58 30,-36 32,-18 C54,-6 56,20 50,34 C42,52 22,56 0,56 C-22,56 -42,52 -50,34 C-56,20 -54,-6 -32,-18 C-30,-36 -22,-58 0,-58Z"],
+  ["Evidence", "#b3f0c2", "#2fa24a", "#125c27", "M4,-62 C34,-62 44,-30 42,4 C40,40 28,56 0,56 C-28,56 -44,40 -44,6 C-44,-30 -26,-62 4,-62Z"],
+  ["Critic", "#ffbdf5", "#ec3fd3", "#8f1280", "M-30,-44 C-34,-62 -18,-64 -12,-50 C-4,-54 4,-54 12,-50 C18,-64 34,-62 30,-44 C46,-30 52,-8 52,14 C52,42 30,56 0,56 C-30,56 -52,42 -52,14 C-52,-8 -46,-30 -30,-44Z"],
+  ["Validator", "#d3c8ff", "#7b61ff", "#3f27b5", "M0,-66 C8,-50 48,-24 48,14 C48,42 28,56 0,56 C-28,56 -48,42 -48,14 C-48,-24 -8,-50 0,-66Z"],
+];
+let defs = `<filter id="b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter><filter id="b5" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="b9" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  <radialGradient id="eye" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#3b3f63"/><stop offset=".6" stop-color="#11132b"/><stop offset="1" stop-color="#05061a"/></radialGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".5" stop-color="#ffc640"/><stop offset="1" stop-color="#c47a00"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c9d1ea"/><stop offset="1" stop-color="#7c86ad"/></linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4070"/><stop offset="1" stop-color="#101331"/></linearGradient>
+  <radialGradient id="lens" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".6" stop-color="#cfe6ff" stop-opacity=".55"/><stop offset="1" stop-color="#8fb6ff" stop-opacity=".5"/></radialGradient>`;
+
+const eyes = (y, gap = 17, look = 0, lid = 0) => [-gap, gap].map(x => `<ellipse cx="${x}" cy="${y}" rx="8" ry="${10 - lid}" fill="url(#eye)"/><ellipse cx="${x - 2.6 + look}" cy="${y - 3.6}" rx="2.8" ry="3.4" fill="#fff"/><circle cx="${x + 3 + look}" cy="${y + 3.4}" r="1.3" fill="#fff" opacity=".8"/>`).join("");
+const smile = (y, w = 7) => `<path d="M${-w},${y} q${w},${w * .9} ${w * 2},0" fill="none" stroke="#11132b" stroke-width="2.6" stroke-linecap="round"/>`;
+const cheeks = (y, c) => `<ellipse cx="-27" cy="${y}" rx="6" ry="3.6" fill="${c}" opacity=".55" filter="url(#b2)"/><ellipse cx="27" cy="${y}" rx="6" ry="3.6" fill="${c}" opacity=".55" filter="url(#b2)"/>`;
+
+// What makes each one itself. Drawn after the shaded body.
+const extras = [
+  // Screening: scanner band with a glowing lens across the forehead
+  (c) => `<g clip-path="url(#clip0)"><rect x="-70" y="-24" width="140" height="20" fill="url(#dark)"/><rect x="-70" y="-24" width="140" height="5" fill="#fff" opacity=".18"/></g>
+    <circle cx="0" cy="-14" r="13" fill="${c[1]}" opacity=".5" filter="url(#b5)"/><circle cx="0" cy="-14" r="8" fill="#eaffff"/><circle cx="0" cy="-14" r="8" fill="none" stroke="${c[2]}" stroke-width="2"/><circle cx="-2.5" cy="-16.5" r="2.4" fill="#fff"/>` + eyes(16) + smile(31) + cheeks(27, "#ff9dbd"),
+  // Resolution: the coordinator wears a headset
+  (c) => `<path d="M-48,-4 C-52,-70 52,-70 48,-4" fill="none" stroke="url(#dark)" stroke-width="7" stroke-linecap="round"/><rect x="-58" y="-12" width="17" height="28" rx="8" fill="url(#dark)"/><rect x="41" y="-12" width="17" height="28" rx="8" fill="url(#dark)"/>
+    <rect x="-55" y="-9" width="5" height="12" rx="2.5" fill="#fff" opacity=".3"/><path d="M-50,14 C-50,36 -30,38 -16,34" fill="none" stroke="#101331" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="-13" cy="33.5" rx="6" ry="4.4" fill="url(#dark)"/>` + eyes(0) + smile(15) + cheeks(11, "#ff9dbd"),
+  // Coverage: carries a glossy shield
+  (c) => eyes(-8) + smile(8) + cheeks(4, "#ff9dbd") + `<g transform="translate(34,30)"><path d="M0,-25 l21,7 v14 c0,15 -9,23 -21,29 c-12,-6 -21,-14 -21,-29 v-14z" fill="#0d3f96" opacity=".35" transform="translate(2,4)" filter="url(#b2)"/>
+    <path d="M0,-25 l21,7 v14 c0,15 -9,23 -21,29 c-12,-6 -21,-14 -21,-29 v-14z" fill="url(#steel)" stroke="#fff" stroke-width="2"/><path d="M0,-17 l14,5 v9 c0,10 -6,16 -14,20z" fill="${c[1]}" opacity=".85"/><path d="M0,-17 l-14,5 v9 c0,10 6,16 14,20z" fill="${c[0]}"/></g>`,
+  // Audit: an accountant's eyeshade
+  (c) => eyes(6, 15) + smile(21) + cheeks(17, "#ff8f8f") + `<path d="M-34,-22 C-20,-34 20,-34 34,-22 L46,-6 C20,-18 -20,-18 -46,-6Z" fill="#0b6b3a" opacity=".3" transform="translate(0,5)" filter="url(#b2)"/>
+    <path d="M-34,-22 C-20,-34 20,-34 34,-22 L46,-6 C20,-18 -20,-18 -46,-6Z" fill="#1fbf6b" fill-opacity=".86" stroke="#0b6b3a" stroke-width="2" stroke-linejoin="round"/><path d="M-26,-23 C-14,-30 8,-30 20,-26" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-33,-23 C-26,-48 26,-48 33,-23" fill="none" stroke="url(#dark)" stroke-width="5" stroke-linecap="round"/>`,
+  // Evidence: the detective's magnifier
+  (c) => eyes(-12, 15) + smile(4) + cheeks(0, "#ff9dbd") + `<g transform="translate(30,26) rotate(-12)"><path d="M12,13 l17,19" stroke="#3b2a12" stroke-width="9" stroke-linecap="round"/><path d="M12,13 l17,19" stroke="#b9793a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="0" cy="0" r="19" fill="url(#lens)"/><circle cx="0" cy="0" r="19" fill="none" stroke="url(#steel)" stroke-width="5.5"/><circle cx="0" cy="0" r="22" fill="none" stroke="#5b658f" stroke-width="1.2"/><path d="M-11,-7 a13,13 0 0 1 9,-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`,
+  // Critic: one raised brow and a monocle
+  (c) => eyes(2, 17, 2, 3) + `<path d="M-27,-13 l15,3" stroke="#11132b" stroke-width="3.6" stroke-linecap="round"/><path d="M9,-20 q9,-7 18,-1" fill="none" stroke="#11132b" stroke-width="3.6" stroke-linecap="round"/><path d="M-7,20 h14" stroke="#11132b" stroke-width="2.8" stroke-linecap="round"/>` + cheeks(14, "#ffd0f7") +
+    `<circle cx="17" cy="2" r="15" fill="#fff" fill-opacity=".16"/><circle cx="17" cy="2" r="15" fill="none" stroke="url(#gold)" stroke-width="3.6"/><path d="M8,-6 a12,12 0 0 1 7,-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M30,10 C42,22 36,44 30,50" fill="none" stroke="url(#gold)" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/>`,
+  // Validator: a halo and a gold seal with a tick
+  (c) => `<ellipse cx="0" cy="-74" rx="22" ry="6.5" fill="none" stroke="#ffd766" stroke-width="7" opacity=".5" filter="url(#b2)"/><ellipse cx="0" cy="-74" rx="22" ry="6.5" fill="none" stroke="url(#gold)" stroke-width="4.5"/>` + eyes(2, 16, 0, 1) + smile(18, 8) + cheeks(14, "#ff9dbd") +
+    `<g transform="translate(33,34)"><circle r="20" fill="#3f27b5" opacity=".35" transform="translate(2,4)" filter="url(#b2)"/><path d="M0,-21 l5,5 7,-2 2,7 7,2 -2,7 5,5 -5,5 2,7 -7,2 -2,7 -7,-2 -5,5 -5,-5 -7,2 -2,-7 -7,-2 2,-7 -5,-5 5,-5 -2,-7 7,-2 2,-7 7,2z" fill="url(#gold)" stroke="#fff" stroke-width="1.6"/>
+    <path d="M-8,0 l5.5,6 l11,-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+];
+
+function character(i) {
+  const [, light, base, dark, body] = agents[i];
+  defs += `<radialGradient id="body${i}" cx=".34" cy=".26" r=".95"><stop offset="0" stop-color="${light}"/><stop offset=".5" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></radialGradient><clipPath id="clip${i}"><path d="${body}"/></clipPath>`;
+  return `<ellipse cx="2" cy="60" rx="46" ry="8" fill="#27358f" opacity=".32" filter="url(#b5)"/>
+    <path d="${body}" fill="url(#body${i})"/>
+    <g clip-path="url(#clip${i})"><ellipse cx="24" cy="62" rx="62" ry="30" fill="${dark}" opacity=".55" filter="url(#b9)"/><ellipse cx="-46" cy="36" rx="12" ry="34" fill="${light}" opacity=".5" filter="url(#b5)"/>
+      <ellipse cx="-20" cy="-30" rx="24" ry="15" fill="#fff" opacity=".6" filter="url(#b5)" transform="rotate(-28 -20 -30)"/><path d="${body}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/></g>
+    <ellipse cx="-25" cy="-32" rx="7" ry="4" fill="#fff" opacity=".9" transform="rotate(-30 -25 -32)"/>` + extras[i]([light, base, dark]);
+}
+
+const text = (x, y, s, style) => `<text x="${x}" y="${y}" text-anchor="middle" style="${style}">${s}</text>`;
+let out = `<text x="50" y="64" style="font:700 24px Manrope;fill:#0a0c24;letter-spacing:-.02em">The ClaimForge agents</text><text x="50" y="88" style="font:400 13px Inter;fill:#666d8c">Seven characters, one per agent, each with the tool for its job</text>`;
+const jobs = ["scans every claim", "runs the case", "checks the policy", "checks the money", "finds the documents", "doubts everything", "gives the verdict"];
+agents.forEach(([name], i) => { const x = 100 + i * 160;
+  out += `<g transform="translate(${x},230) scale(1.12)">${character(i)}</g>` + text(x, 332, name, "font:600 15px Inter;fill:#0a0c24") + text(x, 351, jobs[i], "font:400 12px Inter;fill:#666d8c"); });
+// the same characters on a dark panel, smaller, as they would sit on a canvas
+out += `<rect x="40" y="400" width="1080" height="320" rx="24" fill="#0e1130"/><ellipse cx="580" cy="560" rx="460" ry="130" fill="#2a3170" opacity=".5" filter="url(#b9)"/>
+  <text x="76" y="442" style="font:600 11px Inter;fill:#8990b8;letter-spacing:.08em">ON A DARK CANVAS, WITH LIVE STATUS</text>`;
+const status = ["Screening claims +3", "", "Reading payer policy", "Recomputing rates +4", "", "Challenging a proposal", ""];
+defs += agents.map(([, , base], i) => `<radialGradient id="glow${i}"><stop offset="0" stop-color="${base}" stop-opacity=".55"/><stop offset="1" stop-color="${base}" stop-opacity="0"/></radialGradient>`).join("");
+agents.forEach(([name, light], i) => { const x = 130 + i * 150, y = 570 + (i % 2 ? -18 : 16);
+  out += (status[i] ? `<circle cx="${x}" cy="${y}" r="78" fill="url(#glow${i})"/>` : "") + `<g transform="translate(${x},${y}) scale(.78)">${character(i).replaceAll(`id="`, `data-x="`)}</g>` +
+    text(x, y + 68, name, "font:600 13px Inter;fill:#eef0ff") +
+    (status[i] ? `<rect x="${x - status[i].length * 3.4 - 14}" y="${y - 84}" width="${status[i].length * 6.8 + 28}" height="24" rx="12" fill="#1b2050" stroke="${light}" stroke-opacity=".5"/>` + text(x, y - 68, status[i], `font:600 11.5px Inter;fill:${light}`) : ""); });
+document.getElementById("sheet").innerHTML = `<defs>${defs}</defs>` + out;
+</script>
+</body>
+</html>

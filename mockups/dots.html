@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge agents as dots</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); font-family: Inter, sans-serif; color: #0a0c24; padding: 36px 48px; display: grid; grid-template-rows: auto 1fr 1fr; gap: 18px; }
+h1 { margin: 0; font: 700 26px Manrope, sans-serif; letter-spacing: -.02em; }
+p { margin: 4px 0 0; color: #666d8c; font-size: 14px; }
+.row { display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; border-radius: 24px; padding: 0 12px; }
+.row.light { background: rgba(255,255,255,.55); border: 1px solid #fff; }
+.row.dark { background: radial-gradient(700px 300px at 50% 60%, #232a6b 0%, #0e1130 75%); color: #eef0ff; }
+.agent { display: grid; justify-items: center; gap: 14px; text-align: center; font-weight: 600; font-size: 14px; }
+.agent small { display: block; font-weight: 400; font-size: 12px; color: #666d8c; margin-top: 2px; }
+.dark small { color: #8990b8; }
+.stage { position: relative; width: 120px; height: 120px; display: grid; place-items: center; }
+.shadow { position: absolute; bottom: 6px; width: 62px; height: 9px; border-radius: 50%; background: #27358f; opacity: .16; animation: shade 2.6s ease-in-out infinite; }
+.dark .shadow { background: #000; opacity: .4; }
+.dot { position: relative; width: 78px; height: 78px; border-radius: 50%; background: var(--c); animation: breathe 2.6s ease-in-out infinite; }
+.eyes { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 13px; }
+.eyes i { width: 9px; height: 21px; border-radius: 5px; background: #fff; animation: blink 4.2s infinite; }
+.extra { position: absolute; inset: 0; pointer-events: none; }
+@keyframes breathe { 50% { transform: translateY(-5px) scale(1.03, .97); } }
+@keyframes shade { 50% { transform: scale(.86); opacity: .1; } }
+@keyframes blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.12); } }
+
+/* Screening: eyes sweep side to side while a scan line passes over the dot */
+.screening .eyes { animation: sweep 1.8s ease-in-out infinite; }
+.screening .dot { overflow: hidden; }
+.screening .extra::after { content: ""; position: absolute; left: 0; right: 0; height: 10px; top: -10px; background: rgba(255,255,255,.45); animation: scan 1.8s linear infinite; }
+@keyframes sweep { 0%, 100% { transform: translateX(-12px); } 50% { transform: translateX(12px); } }
+@keyframes scan { to { top: 100%; } }
+/* Resolution: three small dots orbit it, the specialists it hands work to */
+.resolution .extra { animation: spin 3.2s linear infinite; inset: -16px; }
+.resolution .extra b { position: absolute; width: 11px; height: 11px; border-radius: 50%; }
+.resolution .extra b:nth-child(1) { top: 0; left: 50%; background: #1f7aff; } .resolution .extra b:nth-child(2) { bottom: 14%; left: 4%; background: #ff9a1f; } .resolution .extra b:nth-child(3) { bottom: 14%; right: 4%; background: #12b76a; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Coverage: reads down a page, line by line, then looks back up */
+.coverage .eyes { animation: read 2.4s steps(4, end) infinite; }
+@keyframes read { 0% { transform: translate(-9px, -10px); } 100% { transform: translate(9px, 12px); } }
+/* Audit: counts with quick little hops */
+.audit .dot { animation: hop .7s cubic-bezier(.3, 0, .4, 1) infinite; }
+.audit .shadow { animation: hopShade .7s infinite; }
+@keyframes hop { 0%, 100% { transform: translateY(0) scale(1.08, .9); } 45% { transform: translateY(-20px) scale(.95, 1.06); } }
+@keyframes hopShade { 45% { transform: scale(.6); opacity: .08; } }
+/* Evidence: leans in to peer closely, one eye squinting */
+.evidence .dot { animation: peer 2.2s ease-in-out infinite; }
+.evidence .eyes i:first-child { animation: squint 2.2s ease-in-out infinite; }
+@keyframes peer { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.16) rotate(-8deg); } }
+@keyframes squint { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.35); } }
+/* Critic: narrows its eyes and shakes its head */
+.critic .dot { animation: shake 1.6s ease-in-out infinite; }
+.critic .eyes i { height: 9px; animation: none; } .critic .eyes i:first-child { transform: rotate(18deg); } .critic .eyes i:last-child { transform: rotate(-18deg); }
+@keyframes shake { 0%, 40%, 100% { transform: rotate(0); } 10%, 30% { transform: translateX(-6px) rotate(-7deg); } 20% { transform: translateX(6px) rotate(7deg); } }
+/* Validator: nods, and a ring of approval pulses outward */
+.validator .dot { animation: nod 1.8s ease-in-out infinite; }
+.validator .eyes i { height: 10px; border-radius: 10px 10px 2px 2px; animation: none; }
+.validator .extra::after { content: ""; position: absolute; inset: 12px; border-radius: 50%; border: 3px solid var(--c); animation: ring 1.8s ease-out infinite; }
+@keyframes nod { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(7px) scale(1.04, .95); } 50% { transform: translateY(0); } 75% { transform: translateY(5px) scale(1.03, .96); } }
+@keyframes ring { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.45); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div><h1>The ClaimForge agents, as dots</h1><p>Seven plain dots with two eyes. Each one is recognised by its colour and by how it moves while it works.</p></div>
+<div class="row light" id="a"></div>
+<div class="row dark" id="b"></div>
+<script>
+const agents = [["Screening", "#00b8c4", "eyes sweep, scan line passes"], ["Resolution", "#4f5bd5", "specialists orbit it"], ["Coverage", "#1f7aff", "reads line by line"], ["Audit", "#ff9a1f", "hops as it counts"],
+  ["Evidence", "#12b76a", "leans in and squints"], ["Critic", "#f0349b", "narrows eyes, shakes head"], ["Validator", "#7a5cff", "nods, approval ring"]];
+const html = agents.map(([name, colour, how]) => `<div class="agent ${name.toLowerCase()}" style="--c:${colour}"><div class="stage"><span class="shadow"></span><div class="dot"><div class="eyes"><i></i><i></i></div>${name === "Screening" ? '<div class="extra"></div>' : ""}</div>${name === "Screening" ? "" : '<div class="extra"><b></b><b></b><b></b></div>'}</div><div>${name}<small>${how}</small></div></div>`).join("");
+document.getElementById("a").innerHTML = html; document.getElementById("b").innerHTML = html;
+</script>
+</body>
+</html>

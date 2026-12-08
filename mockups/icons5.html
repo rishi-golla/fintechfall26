@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge agent icons, clean</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+html, body { margin: 0; height: 100%; background: #f6f7fb; }
+svg { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body><svg viewBox="0 0 1160 860" id="sheet"></svg>
+<script>
+const ink = "#10132b";
+const agents = [["Screening", "#3fa9b8"], ["Resolution", "#5468d4"], ["Coverage", "#3f86e0"], ["Audit", "#e39a2d"], ["Evidence", "#43a86b"], ["Critic", "#d461b2"], ["Validator", "#8571e6"]];
+const tint = (hex, a) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, "0")).join("");
+const line = `fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"`;
+
+// 1. Line marks: one stroke weight, ink only, on a white tile. The agent colour is a single dot.
+const marks = [
+  `<path d="M-13,-10 h26 l-9,11 v9 l-8,4 v-13z" ${line}/>`,
+  `<circle r="5" ${line}/><circle cx="-13" cy="-9" r="3" ${line}/><circle cx="13" cy="-9" r="3" ${line}/><circle cy="15" r="3" ${line}/><path d="M-4.3,-2.8 l-6,-4.2 M4.3,-2.8 l6,-4.2 M0,5 v7" ${line}/>`,
+  `<path d="M0,-14 l12,4.5 v8 c0,8 -5,12.5 -12,15.5 c-7,-3 -12,-7.5 -12,-15.5 v-8z" ${line}/>`,
+  `<path d="M0,-13 v26 M-8,13 h16 M-13,-8 h26 M-13,-8 l-4,9 a4.5,3.5 0 0 0 8,0z M13,-8 l-4,9 a4.5,3.5 0 0 0 8,0z" ${line}/>`,
+  `<circle cx="-3" cy="-3" r="9" ${line}/><path d="M4,4 l9,9" ${line}/>`,
+  `<path d="M-13,-11 h26 v17 h-12 l-8,7 v-7 h-6z" ${line}/><path d="M-5,-2.5 h10" ${line}/>`,
+  `<circle r="13" ${line}/><path d="M-6,0 l4.5,4.5 l8,-9" ${line}/>`,
+];
+const lineMark = i => `<rect x="-34" y="-34" width="68" height="68" rx="18" fill="#fff" stroke="#e4e7f2"/>${marks[i]}<circle cx="23" cy="-23" r="4.5" fill="${agents[i][1]}"/>`;
+
+// 2. Shapes: flat geometry in two tones, no outlines. Each agent is a small composition.
+const shapes = [
+  c => `<rect x="-22" y="-18" width="44" height="9" rx="4.5" fill="${ink}"/><rect x="-15" y="-4.5" width="30" height="9" rx="4.5" fill="${c}"/><rect x="-8" y="9" width="16" height="9" rx="4.5" fill="${tint(c, .45)}"/>`,
+  c => `<circle r="11" fill="${ink}"/><circle cx="-19" cy="-13" r="6" fill="${c}"/><circle cx="19" cy="-13" r="6" fill="${c}"/><circle cy="22" r="6" fill="${tint(c, .45)}"/>`,
+  c => `<path d="M-20,-20 h40 v18 a20,20 0 0 1 -40,0z" fill="${c}"/><path d="M0,-20 h20 v18 a20,20 0 0 1 -20,20z" fill="${ink}"/>`,
+  c => `<circle cx="-9" r="15" fill="${c}"/><circle cx="9" r="15" fill="${ink}" fill-opacity=".92"/><path d="M0,-12 a15,15 0 0 1 0,24 a15,15 0 0 1 0,-24z" fill="${tint(c, .45)}"/>`,
+  c => `<circle cx="-5" cy="-5" r="15" fill="${c}"/><circle cx="-5" cy="-5" r="7" fill="#fff"/><rect x="8" y="5" width="9" height="20" rx="4.5" fill="${ink}" transform="rotate(-45 12.5 15)"/>`,
+  c => `<path d="M-20,-20 h40 l-40,40z" fill="${ink}"/><path d="M20,-12 v32 h-32z" fill="${c}"/>`,
+  c => `<circle r="21" fill="${c}"/><circle r="12" fill="#fff"/><circle r="5.5" fill="${ink}"/>`,
+];
+const shape = i => `<rect x="-34" y="-34" width="68" height="68" rx="18" fill="${tint(agents[i][1], .13)}"/>${shapes[i](agents[i][1])}`;
+
+// 3. Quiet faces: one flat colour, two dots for eyes, a different silhouette per agent. Nothing else.
+const outlines = [`<circle r="30"/>`, `<rect x="-28" y="-28" width="56" height="56" rx="20"/>`, `<path d="M-28,-28 h56 v24 a28,32 0 0 1 -56,0z"/>`, `<rect x="-32" y="-24" width="64" height="48" rx="24"/>`,
+  `<path d="M0,-32 a28,28 0 0 1 28,28 v32 h-56 v-32 a28,28 0 0 1 28,-28z"/>`, `<path d="M0,-32 l30,18 v32 l-30,16 l-30,-16 v-32z" stroke-linejoin="round" stroke-width="10"/>`, `<path d="M0,-34 c16,16 28,26 28,40 a28,28 0 0 1 -56,0 c0,-14 12,-24 28,-40z"/>`];
+const looks = [[-9, 9, 0], [-9, 9, -2], [-9, 9, -6], [-11, 11, 0], [-9, 9, 0], [-8, 8, -1], [-9, 9, 6]];
+const quiet = i => { const c = agents[i][1], [a, b, y] = looks[i];
+  return `<g fill="${c}" stroke="${c}">${outlines[i]}</g><circle cx="${a}" cy="${y}" r="3.4" fill="${ink}"/><circle cx="${b}" cy="${y}" r="3.4" fill="${ink}"/>` + (i === 5 ? `<path d="M${a - 5},${y - 8} l9,3" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>` : ""); };
+
+const sets = [["Line marks", "One stroke weight, ink on white. The agent's colour is a single dot.", lineMark], ["Shapes", "Flat geometry in two tones. No outlines, no gradients.", shape], ["Quiet faces", "One flat colour, two dots for eyes, a different silhouette each.", quiet]];
+let out = `<text x="70" y="78" style="font:700 26px Manrope;fill:${ink};letter-spacing:-.02em">Agent icons, pared back</text><text x="70" y="102" style="font:400 14px Inter;fill:#6c7392">No gradients, glows or gloss. Flat colour, even spacing, one idea per icon.</text>`;
+sets.forEach(([name, note, draw], row) => { const y = 228 + row * 220;
+  out += `<rect x="50" y="${y - 82}" width="1060" height="196" rx="20" fill="#fff" stroke="#e4e7f2"/><text x="78" y="${y - 6}" style="font:600 16px Manrope;fill:${ink}">${name}</text>
+    ${note.match(/.{1,30}(\s|$)/g).map((part, k) => `<text x="78" y="${y + 16 + k * 17}" style="font:400 12.5px Inter;fill:#6c7392">${part.trim()}</text>`).join("")}` +
+    agents.map(([label], i) => `<g transform="translate(${340 + i * 110},${y})">${draw(i)}</g><text x="${340 + i * 110}" y="${y + 62}" text-anchor="middle" style="font:500 12.5px Inter;fill:#434964">${label}</text>`).join(""); });
+document.getElementById("sheet").innerHTML = out;
+</script>
+</body>
+</html>

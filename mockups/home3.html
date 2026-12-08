@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Home mockup 3</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); color: #0a0c24; font: 14px/1.45 Inter, sans-serif; display: grid; grid-template-columns: 248px 1fr; overflow: hidden; }
+aside { padding: 24px 16px; } .brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 30px; font: 700 20px/1 Manrope; letter-spacing: -.04em; }
+.brand i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #5468d4, #8ea0ff); }
+nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; color: #666d8c; font-weight: 500; }
+nav a::before { content: ""; width: 16px; height: 16px; border-radius: 5px; background: currentColor; opacity: .75; } nav a.on { background: rgba(255,255,255,.72); color: #0a0c24; }
+main { padding: 0 28px 20px; display: grid; grid-template-rows: 64px auto auto auto 1fr; gap: 0; min-height: 0; }
+h1 { margin: 0; align-self: center; font: 600 28px/1.1 Manrope; letter-spacing: -.02em; }
+.card { border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.55); box-shadow: 0 10px 30px rgba(74,94,190,.10); }
+.top { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: center; padding: 22px 28px; }
+.top strong { display: block; font: 700 56px/1 Manrope; letter-spacing: -.035em; }
+.top p { margin: 6px 0 0; color: #454b60; }
+.split { display: flex; height: 14px; gap: 3px; border-radius: 999px; overflow: hidden; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+.keys div { font-size: 13px; color: #454b60; } .keys i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+.keys b { display: block; margin-top: 2px; font: 700 19px Manrope; color: #0a0c24; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+.stats .card { padding: 14px 20px; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; }
+.stats span { color: #454b60; font-size: 13px; } .stats b { font: 700 24px Manrope; letter-spacing: -.02em; grid-row: 2; }
+.stats small { grid-row: 2; align-self: center; color: #666d8c; font-size: 12px; text-align: right; } .stats .warn b { color: #b3311a; } .stats .up { color: #17803a; font-weight: 600; }
+.list { margin-top: 14px; padding: 6px 12px 10px; align-self: start; }
+.head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 8px; }
+.head h2 { margin: 0; font: 600 17px Manrope; } .head a { color: #5468d4; font-weight: 600; font-size: 13px; }
+.row { display: grid; grid-template-columns: 1.5fr 1.2fr 1.3fr 110px 100px 96px; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 14px; }
+.row:nth-child(odd) { background: rgba(226,231,255,.75); }
+.row.th { background: none; padding-block: 6px; font-size: 12px; font-weight: 700; }
+.row b { font-weight: 600; } .row span { color: #454b60; } .row em { font: 700 15px Manrope; font-style: normal; text-align: right; }
+.due { font-weight: 600; } .due.soon { color: #b3311a; }
+.btn { justify-self: end; padding: 6px 14px; border-radius: 999px; background: #5468d4; color: #fff; font-weight: 600; font-size: 13px; }
+</style></head>
+<body>
+<aside><div class="brand"><i></i>ClaimForge</div><nav><a class="on">Home</a><a>Cases</a><a>Agents</a><a>Performance</a></nav></aside>
+<main><h1>Home</h1>
+  <div class="card top">
+    <div><strong>$48,210</strong><p>recovered of $86,400 denied</p></div>
+    <div><div class="split"><i style="flex:48.2;background:#2fa24a"></i><i style="flex:12.5;background:#5468d4"></i><i style="flex:15.4;background:#93a5f3"></i><i style="flex:10.3;background:#b9c0d8"></i></div>
+      <div class="keys"><div><i style="background:#2fa24a"></i>Recovered<b>$48,210</b></div><div><i style="background:#5468d4"></i>Needs you<b>$12,480</b></div><div><i style="background:#93a5f3"></i>Agents working<b>$15,410</b></div><div><i style="background:#b9c0d8"></i>Correctly denied<b>$10,300</b></div></div></div>
+  </div>
+  <div class="stats">
+    <div class="card"><span>Recovery rate</span><b>56%</b><small>of denied dollars won back</small></div>
+    <div class="card"><span>Win rate</span><b>91%</b><small>193 of 212 submissions paid</small></div>
+    <div class="card warn"><span>Expiring in 7 days</span><b>$7,280</b><small>2 cases</small></div>
+    <div class="card"><span>Recovered this week</span><b>$4,210</b><small class="up">+18% vs last week</small></div>
+  </div>
+  <div class="card list">
+    <div class="head"><h2>12 cases need you · $12,480</h2><a>See all</a></div>
+    <div class="row th"><span>Case</span><span>Payer</span><span>Why it needs you</span><span>Deadline</span><em>At stake</em><span></span></div>
+    <div class="row"><b>Timely filing · 80053</b><span>Pacific Shield</span><span>Model review flagged it</span><span class="due soon">in 2 days</span><em>$1,860</em><a class="btn">Review</a></div>
+    <div class="row"><b>Authorization denial · 81479</b><span>Golden State Health Plan</span><span>Above the $1,000 limit</span><span class="due soon">in 5 days</span><em>$5,420</em><a class="btn">Review</a></div>
+    <div class="row"><b>Underpayment · 87635</b><span>CalCare Medicaid</span><span>Quality sample</span><span class="due">in 9 days</span><em>$350</em><a class="btn">Review</a></div>
+    <div class="row"><b>Missing diagnosis · 85025</b><span>Medicare</span><span>Model review flagged it</span><span class="due">in 12 days</span><em>$200</em><a class="btn">Review</a></div>
+    <div class="row"><b>Underpayment · 80053</b><span>Golden State Health Plan</span><span>Above the $1,000 limit</span><span class="due">in 20 days</span><em>$1,240</em><a class="btn">Review</a></div>
+    <div class="row"><b>Duplicate · 87635</b><span>Pacific Shield</span><span>Quality sample</span><span class="due">in 31 days</span><em>$84</em><a class="btn">Review</a></div>
+  </div>
+</main></body></html>

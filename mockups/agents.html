@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge Agents mockups</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+:root { --ink: #0a0c24; --text: #454b60; --muted: #666d8c; --accent: #5468d4; --pill: #b0c2ff; --card: rgba(255,255,255,.55); --line: rgba(255,255,255,.9);
+  --shadow: 0 10px 30px rgba(74,94,190,.10), inset 0 1px 0 rgba(255,255,255,.7);
+  --cov: #1d6ff2; --aud: #f59f1b; --evi: #2fa24a; --res: #5468d4; --val: #7b61ff; --cri: #ec3fd3; --scr: #19b5c9; --hum: #0a0c24; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); color: var(--ink); font: 14px/1.45 Inter, sans-serif; display: grid; grid-template-columns: 248px 1fr; overflow: hidden; }
+h1, h2, p { margin: 0; }
+aside { padding: 24px 16px 20px; display: flex; flex-direction: column; gap: 30px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px; font: 700 20px/1 Manrope, sans-serif; letter-spacing: -.04em; }
+.brand i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #5468d4, #8ea0ff); }
+nav { display: grid; gap: 4px; }
+nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; color: var(--muted); font-weight: 500; }
+nav a::before { content: ""; width: 16px; height: 16px; border-radius: 5px; background: currentColor; opacity: .75; }
+nav a.on { background: rgba(255,255,255,.72); color: var(--ink); }
+main { padding: 0 28px 20px; display: grid; grid-template-rows: 64px 1fr; min-width: 0; min-height: 0; }
+header { display: flex; align-items: center; justify-content: space-between; }
+header h1 { font: 600 28px/1.1 Manrope, sans-serif; letter-spacing: -.02em; }
+.live { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 500; font-size: 13px; }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2fa24a; box-shadow: 0 0 0 4px rgba(47,162,74,.2); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); backdrop-filter: blur(14px); min-width: 0; }
+.card h2 { font: 600 16px/1.3 Manrope, sans-serif; }
+.eyebrow { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.view { display: none; min-height: 0; }
+body[data-d="1"] .v1, body[data-d="2"] .v2, body[data-d="3"] .v3 { display: grid; }
+
+/* Each agent has a simple geometric sigil instead of a character. */
+.sigil { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--c) 16%, white); }
+.sigil::before { content: ""; width: 18px; height: 18px; background: var(--c); }
+.s-circle::before { border-radius: 50%; }
+.s-diamond::before { transform: rotate(45deg); border-radius: 3px; width: 15px; height: 15px; }
+.s-square::before { border-radius: 4px; }
+.s-tri::before { clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
+.s-hex::before { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.s-plus::before { clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); }
+.s-ring::before { border-radius: 50%; background: none; border: 5px solid var(--c); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid #e3e8fb; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 3px 8px rgba(74,94,190,.14); }
+.chip b { color: var(--muted); font-weight: 500; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--accent)); }
+
+/* 1. The line: cases travel a track through stations */
+.v1 { grid-template-rows: 1fr auto; gap: 14px; }
+.track { position: relative; padding: 22px 24px; overflow: hidden; }
+.track svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stations { position: relative; display: grid; grid-template-columns: 1fr 1.5fr 1.15fr 1.15fr .9fr; gap: 18px; height: calc(100% - 96px); margin-top: 96px; align-items: stretch; }
+.station { position: relative; background: rgba(255,255,255,.78); border: 1px solid #fff; border-radius: 18px; padding: 18px; box-shadow: 0 8px 22px rgba(74,94,190,.14); display: flex; flex-direction: column; gap: 10px; }
+.station::before { content: ""; position: absolute; left: 50%; top: -44px; height: 44px; border-left: 3px dotted #93a5f3; }
+.bench { flex: 0 0 auto; }
+.station > .eyebrow { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.station > .eyebrow b { color: var(--accent); letter-spacing: 0; text-transform: none; font-size: 12px; }
+.bench { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.bench span { font-weight: 600; font-size: 13px; line-height: 1.25; }
+.bench small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.bench.busy small { color: var(--c); font-weight: 500; }
+.fork { display: grid; gap: 8px; }
+.fork div { padding: 9px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; }
+.fork .auto { background: #cfeed8; color: #14602a; }
+.fork .person { background: #fbdca6; color: #734708; }
+.rider { position: absolute; transform: translate(-50%, -50%); }
+.ticker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.ticker .card { padding: 12px 16px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text); }
+.ticker b { color: var(--ink); }
+
+/* 2. The case room: one case on the table, agents around it */
+.v2 { grid-template-columns: 1fr 300px; gap: 14px; }
+.room { position: relative; overflow: hidden; }
+.room svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.table { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 330px; padding: 18px 20px; border-radius: 22px; background: #fff; box-shadow: 0 18px 40px rgba(74,94,190,.22); text-align: center; }
+.table strong { display: block; font: 700 34px/1.1 Manrope, sans-serif; letter-spacing: -.03em; margin: 4px 0; }
+.table p { color: var(--text); font-size: 13px; }
+.docs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.docs span { padding: 4px 9px; border-radius: 8px; background: #eef1ff; font-size: 12px; font-weight: 500; color: #2f3f9e; }
+.docs span.hot { background: var(--pill); outline: 2px solid var(--accent); }
+.seat { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; }
+.seat.left { flex-direction: row-reverse; text-align: right; }
+.seat .sigil { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 5px rgba(255,255,255,.7); }
+.seat .sigil::before { width: 22px; height: 22px; }
+.seat.talking .sigil { box-shadow: 0 0 0 5px rgba(255,255,255,.7), 0 0 0 9px color-mix(in srgb, var(--c) 35%, transparent); }
+.seat span { font-weight: 600; font-size: 13px; }
+.seat small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.say { margin-top: 5px; max-width: 210px; padding: 7px 11px; border-radius: 12px; background: #fff; box-shadow: 0 6px 16px rgba(74,94,190,.16); font-size: 12px; font-weight: 500; color: var(--text); text-align: left; border-left: 3px solid var(--c); }
+.side { display: grid; grid-template-rows: auto 1fr auto; gap: 14px; min-height: 0; }
+.side .card { padding: 16px 18px; }
+.steps { display: grid; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--text); }
+.steps div { display: flex; gap: 10px; align-items: center; }
+.steps i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #c3cdf0; flex-shrink: 0; }
+.steps .done i { background: #2fa24a; border-color: #2fa24a; }
+.steps .now { color: var(--ink); font-weight: 600; }
+.steps .now i { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(84,104,212,.2); }
+.next { display: grid; gap: 8px; margin-top: 12px; }
+.next div { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.5); font-size: 13px; color: var(--text); }
+.next b { color: var(--ink); }
+
+/* 3. The live timeline: one lane per agent, one bar per case */
+.v3 { grid-template-rows: 1fr; }
+.lanes { padding: 18px 22px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-height: 0; }
+.lanes .head { display: flex; justify-content: space-between; align-items: center; }
+.legend { display: flex; gap: 8px; }
+.grid { position: relative; display: grid; grid-template-rows: repeat(8, 1fr); min-height: 0; }
+.lane { display: grid; grid-template-columns: 190px 1fr 96px; align-items: center; border-top: 1px dashed #c3cdf0; }
+.lane:first-child { border-top: 0; }
+.who { display: flex; align-items: center; gap: 10px; }
+.who span { font-weight: 600; font-size: 13px; line-height: 1.25; }
+.who small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.bars { position: relative; height: 100%; }
+.bar { position: absolute; top: 50%; height: 26px; transform: translateY(-50%); border-radius: 8px; background: color-mix(in srgb, var(--c) 22%, white); border: 1px solid color-mix(in srgb, var(--c) 55%, white); display: flex; align-items: center; padding: 0 8px; font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--c) 70%, black); white-space: nowrap; overflow: hidden; }
+.bar.running { background: var(--c); color: #fff; border-color: var(--c); box-shadow: 0 6px 14px color-mix(in srgb, var(--c) 40%, transparent); }
+.bar.running::after { content: ""; margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.stat { text-align: right; font-size: 12px; color: var(--muted); }
+.stat b { display: block; font: 700 18px/1.1 Manrope, sans-serif; color: var(--ink); }
+.nowline { position: absolute; top: 0; bottom: 0; right: 96px; width: 2px; background: var(--accent); }
+.nowline::before { content: "now"; position: absolute; top: -6px; right: -18px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; }
+.grid svg { position: absolute; left: 190px; right: 96px; top: 0; bottom: 0; width: calc(100% - 286px); height: 100%; pointer-events: none; }
+.axis { display: grid; grid-template-columns: 190px 1fr 96px; color: var(--muted); font-size: 12px; }
+.axis div { display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><i></i>ClaimForge</div>
+  <nav><a>Home</a><a>Cases</a><a class="on">Agents</a><a>Performance</a></nav>
+</aside>
+<main>
+  <header><h1>Agents</h1><div class="live">Live · 3 cases in flight</div></header>
+
+  <!-- 1 -->
+  <section class="view v1">
+    <div class="card track">
+      <svg viewBox="0 0 1000 560" preserveAspectRatio="none"><path d="M0,70 H1000" stroke="#93a5f3" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/></svg>
+      <div class="stations">
+        <div class="station"><div class="eyebrow">1 · Screen <b>2 in</b></div>
+          <div class="bench busy" style="--c:var(--scr)"><i class="sigil s-ring"></i><span>Screening<small>Checking 11 rules</small></span></div>
+          <div class="bench" style="--c:var(--scr)"><i class="sigil s-square"></i><span>Router<small>Idle</small></span></div></div>
+        <div class="station"><div class="eyebrow">2 · Investigate <b>1 in</b></div>
+          <div class="bench busy" style="--c:var(--res)"><i class="sigil s-hex"></i><span>Resolution<small>Leading CASE-10423</small></span></div>
+          <div style="display:grid;gap:2px;padding-left:18px;border-left:3px dotted #c3cdf0;margin-left:18px">
+            <div class="bench busy" style="--c:var(--cov)"><i class="sigil s-circle"></i><span>Coverage<small>Checking authorization policy</small></span></div>
+            <div class="bench busy" style="--c:var(--aud)"><i class="sigil s-diamond"></i><span>Audit<small>Recomputing the contract rate</small></span></div>
+            <div class="bench" style="--c:var(--evi)"><i class="sigil s-tri"></i><span>Evidence<small>Idle</small></span></div></div></div>
+        <div class="station"><div class="eyebrow">3 · Verify <b>1 in</b></div>
+          <div class="bench busy" style="--c:var(--cri)"><i class="sigil s-plus"></i><span>Critic<small>Challenging the appeal</small></span></div>
+          <div class="bench" style="--c:var(--val)"><i class="sigil s-square"></i><span>Validator<small>Waiting on Critic</small></span></div></div>
+        <div class="station"><div class="eyebrow">4 · Decide</div>
+          <div class="fork"><div class="auto">Submitted automatically <span>200</span></div><div class="person">Sent to a person <span>12</span></div></div></div>
+        <div class="station"><div class="eyebrow">5 · Payer</div>
+          <div class="bench" style="--c:#2fa24a"><i class="sigil s-circle"></i><span>$48,210<small>recovered so far</small></span></div></div>
+      </div>
+      <span class="rider chip" style="left:7%;top:12.5%;--c:var(--scr)">CLM-100214 <b>$84</b></span>
+      <span class="rider chip" style="left:17%;top:12.5%;--c:var(--scr)">CLM-100215 <b>$350</b></span>
+      <span class="rider chip" style="left:40%;top:12.5%;--c:var(--res)">CASE-10423 <b>$5,420</b></span>
+      <span class="rider chip" style="left:65%;top:12.5%;--c:var(--cri)">CASE-100011 <b>$200</b></span>
+      <span class="rider chip" style="left:92%;top:12.5%;--c:#2fa24a">CASE-100004 <b>+$84</b></span>
+    </div>
+    <div class="ticker">
+      <div class="card"><i class="sigil s-diamond" style="--c:var(--aud)"></i><span><b>Audit</b> recomputed CPT 81479 at $5,420</span></div>
+      <div class="card"><i class="sigil s-circle" style="--c:var(--cov)"></i><span><b>Coverage</b> found authorization on file</span></div>
+      <div class="card"><i class="sigil s-plus" style="--c:var(--cri)"></i><span><b>Critic</b> raised no concerns on CASE-100004</span></div>
+      <div class="card"><i class="sigil s-square" style="--c:var(--val)"></i><span><b>Validator</b> verified CASE-100004</span></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="view v2">
+    <div class="card room">
+      <svg viewBox="0 0 1000 700" preserveAspectRatio="none"><g fill="none" stroke-width="2" stroke-dasharray="5 7" vector-effect="non-scaling-stroke">
+        <path d="M225,150 Q380,230 440,300" stroke="#1d6ff2" vector-effect="non-scaling-stroke"/><path d="M775,150 Q620,230 560,300" stroke="#f59f1b" vector-effect="non-scaling-stroke"/>
+        <path d="M180,555 Q360,500 440,410" stroke="#2fa24a" opacity=".35" vector-effect="non-scaling-stroke"/><path d="M820,555 Q640,500 560,410" stroke="#ec3fd3" opacity=".35" vector-effect="non-scaling-stroke"/></g>
+        <ellipse cx="500" cy="350" rx="330" ry="235" fill="none" stroke="#fff" stroke-width="2" opacity=".8" vector-effect="non-scaling-stroke"/></svg>
+      <div class="table"><span class="eyebrow">On the table</span><strong>$5,420</strong><p>CASE-10423 · Authorization denial · Golden State</p>
+        <div class="docs"><span class="hot">Authorization letter</span><span class="hot">Payer contract</span><span>Remittance</span><span>Claim form</span></div></div>
+      <div class="seat talking" style="left:50%;top:9%;--c:var(--res)"><i class="sigil s-hex"></i><div><span>Resolution<small>Case owner</small></span><div class="say">Asked Coverage and Audit to check the denial</div></div></div>
+      <div class="seat left talking" style="left:17%;top:24%;--c:var(--cov)"><i class="sigil s-circle"></i><div><span>Coverage<small>Investigator</small></span><div class="say">Authorization AUTH-1 was valid on the service date</div></div></div>
+      <div class="seat talking" style="left:83%;top:24%;--c:var(--aud)"><i class="sigil s-diamond"></i><div><span>Audit<small>Investigator</small></span><div class="say">Contract rate is $5,420; payer paid $0</div></div></div>
+      <div class="seat left" style="left:15%;top:78%;--c:var(--evi)"><i class="sigil s-tri"></i><div><span>Evidence<small>Waiting for its turn</small></span></div></div>
+      <div class="seat" style="left:85%;top:78%;--c:var(--cri)"><i class="sigil s-plus"></i><div><span>Critic<small>Reviews next</small></span></div></div>
+      <div class="seat" style="left:50%;top:92%;--c:var(--val)"><i class="sigil s-square"></i><div><span>Validator<small>Gives the final verdict</small></span></div></div>
+    </div>
+    <div class="side">
+      <div class="card"><span class="eyebrow">This case</span>
+        <div class="steps"><div class="done"><i></i>Flagged: denied line, authorization on file</div><div class="done"><i></i>Assigned to Resolution</div><div class="now"><i></i>Investigating the denial</div><div><i></i>Critic challenges the proposal</div><div><i></i>Validator verifies</div><div><i></i>Approval, then payer</div></div></div>
+      <div class="card"><span class="eyebrow">Up next</span>
+        <div class="next"><div>Timely filing · Pacific Shield <b>$1,860</b></div><div>Underpayment · CalCare <b>$350</b></div><div>Duplicate · Medicare <b>$84</b></div><div>Missing diagnosis · Golden State <b>$200</b></div></div></div>
+      <div class="card"><span class="eyebrow">Just finished</span>
+        <div class="next"><div>CASE-100004 · submitted automatically <b style="color:#14602a">+$84</b></div></div></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="view v3">
+    <div class="card lanes">
+      <div class="head"><h2>Who is working on what, right now</h2>
+        <div class="legend"><span class="chip" style="--c:#5468d4">CASE-10423 <b>$5,420</b></span><span class="chip" style="--c:#f59f1b">CASE-100011 <b>$200</b></span><span class="chip" style="--c:#2fa24a">CASE-100004 <b>$84</b></span></div></div>
+      <div class="grid" id="grid"></div>
+      <div class="axis"><span></span><div><span>60s ago</span><span>45s</span><span>30s</span><span>15s</span><span></span></div><span></span></div>
+    </div>
+  </section>
+</main>
+<script>
+document.body.dataset.d = new URLSearchParams(location.search).get("d") || "1";
+// Timeline data: [agent, role, sigil, colour var, done today, bars[[start%, width%, case colour, label, running]]]
+const B = "#5468d4", O = "#f59f1b", G = "#2fa24a";
+const lanes = [
+  ["Screening", "11 rules per claim", "s-ring", "--scr", 554, [[2, 5, G, "Flagged"], [16, 5, O, "Flagged"], [34, 5, B, "Flagged"]]],
+  ["Resolution", "Case owner", "s-hex", "--res", 525, [[8, 30, G, "Plan and draft"], [22, 34, O, "Plan and draft"], [40, 60, B, "Leading the investigation", 1]]],
+  ["Coverage", "Policy and authorization", "s-circle", "--cov", 203, [[26, 12, O, "Diagnosis coverage"], [46, 22, B, "Authorization on file"]]],
+  ["Audit", "Contract rates", "s-diamond", "--aud", 526, [[11, 10, G, "Recompute"], [28, 11, O, "Recompute"], [70, 30, B, "Recomputing CPT 81479", 1]]],
+  ["Evidence", "Documents", "s-tri", "--evi", 402, [[13, 14, G, "Submission receipt"], [50, 16, B, "Authorization letter"]]],
+  ["Critic", "Challenges proposals", "s-plus", "--cri", 482, [[39, 9, G, "No concerns"], [78, 22, O, "Challenging the claim", 1]]],
+  ["Validator", "Final verdict", "s-square", "--val", 482, [[49, 11, G, "Verified"]]],
+  ["Approval", "Automatic or a person", "s-circle", "--hum", 212, [[61, 6, G, "Auto-submitted"]]],
+];
+document.getElementById("grid").innerHTML = lanes.map(([name, role, sigil, colour, done, bars]) =>
+  `<div class="lane"><div class="who"><i class="sigil ${sigil}" style="--c:var(${colour})"></i><span>${name}<small>${role}</small></span></div>
+   <div class="bars">${bars.map(([x, w, c, label, running]) => `<div class="bar ${running ? "running" : ""}" style="left:${x}%;width:${w}%;--c:${c}">${label}</div>`).join("")}</div>
+   <div class="stat"><b>${done}</b>done today</div></div>`).join("") +
+  `<svg viewBox="0 0 100 80" preserveAspectRatio="none"><g fill="none" stroke-width="1.6" opacity=".55">
+     <path d="M7,5 C8,10 8,10 8,15" stroke="${G}" vector-effect="non-scaling-stroke"/><path d="M38,15 C39,40 39,45 39,55" stroke="${G}" vector-effect="non-scaling-stroke"/><path d="M48,55 C49,60 49,60 49,65" stroke="${G}" vector-effect="non-scaling-stroke"/><path d="M60,65 C61,70 61,70 61,75" stroke="${G}" vector-effect="non-scaling-stroke"/>
+     <path d="M39,5 C40,10 40,10 40,15" stroke="${B}" vector-effect="non-scaling-stroke"/><path d="M46,15 C46,20 46,20 46,25" stroke="${B}" vector-effect="non-scaling-stroke"/><path d="M70,15 C70,25 70,28 70,35" stroke="${B}" vector-effect="non-scaling-stroke"/>
+     <path d="M56,15 C70,30 78,45 78,55" stroke="${O}" vector-effect="non-scaling-stroke"/></g></svg><div class="nowline"></div>`;
+</script>
+</body>
+</html>

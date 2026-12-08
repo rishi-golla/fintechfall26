@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimForge Agents mockups, set 3</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Manrope; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: linear-gradient(168deg, #aebdff 0%, #c6d2fd 20%, #dde6f9 48%, #ecf0fe 100%); color: #0a0c24; font: 14px/1.45 Inter, sans-serif; display: grid; grid-template-columns: 248px 1fr; overflow: hidden; }
+h1 { margin: 0; font: 600 28px/1.1 Manrope, sans-serif; letter-spacing: -.02em; }
+aside { padding: 24px 16px; display: flex; flex-direction: column; gap: 30px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px; font: 700 20px/1 Manrope, sans-serif; letter-spacing: -.04em; }
+.brand i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #5468d4, #8ea0ff); }
+nav { display: grid; gap: 4px; }
+nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; color: #666d8c; font-weight: 500; }
+nav a::before { content: ""; width: 16px; height: 16px; border-radius: 5px; background: currentColor; opacity: .75; }
+nav a.on { background: rgba(255,255,255,.72); color: #0a0c24; }
+main { padding: 0 28px 20px; display: grid; grid-template-rows: 64px 1fr; min-height: 0; }
+header { display: flex; align-items: center; justify-content: space-between; }
+.live { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.55); border: 1px solid #fff; font-weight: 500; font-size: 13px; }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2fa24a; box-shadow: 0 0 0 4px rgba(47,162,74,.2); }
+.stage { display: none; border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.55); box-shadow: 0 10px 30px rgba(74,94,190,.10), inset 0 1px 0 rgba(255,255,255,.7); overflow: hidden; min-height: 0; }
+.stage svg { width: 100%; height: 100%; display: block; }
+body[data-d="1"] .d1, body[data-d="2"] .d2, body[data-d="3"] .d3 { display: block; }
+text { font-family: Inter, sans-serif; }
+.t { font: 600 14px Inter, sans-serif; fill: #0a0c24; }
+.s { font: 400 12px Inter, sans-serif; fill: #666d8c; }
+.big { font: 700 26px Manrope, sans-serif; fill: #0a0c24; letter-spacing: -.02em; }
+.num { font: 700 20px Manrope, sans-serif; fill: #0a0c24; }
+.cap { font: 600 11px Inter, sans-serif; fill: #666d8c; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<aside><div class="brand"><i></i>ClaimForge</div><nav><a>Home</a><a>Cases</a><a class="on">Agents</a><a>Performance</a></nav></aside>
+<main>
+<header><h1 id="title">Agents</h1><div class="live" id="live">Live · 540 cases</div></header>
+<section class="stage d1"><svg viewBox="0 0 1000 700" id="swarm"></svg></section>
+<section class="stage d2"><svg viewBox="0 0 1000 700" id="wall"></svg></section>
+<section class="stage d3"><svg viewBox="0 0 1000 700" id="trace"></svg></section>
+</main>
+<script>
+const d = new URLSearchParams(location.search).get("d") || "1";
+document.body.dataset.d = d;
+// Small seeded generator so the mockups look the same every time.
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const shadow = id => `<defs><filter id="${id}" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#4a5ebe" flood-opacity=".22"/></filter></defs>`;
+
+// ---- 1. Swarm: every case is a dot sized by dollars, sitting in the zone of the agent holding it
+const zones = [["Screening", "#19b5c9", 110, 250, 70, 14], ["Resolution", "#5468d4", 290, 330, 95, 46], ["Coverage", "#1d6ff2", 470, 175, 62, 18],
+  ["Audit", "#f59f1b", 480, 350, 78, 30], ["Evidence", "#2fa24a", 470, 505, 58, 16], ["Critic", "#ec3fd3", 660, 270, 72, 22],
+  ["Validator", "#7b61ff", 670, 440, 72, 20], ["Auto-submitted", "#17803a", 880, 220, 88, 120], ["Needs a person", "#f7b500", 880, 500, 62, 28]];
+let dots = "", labels = "";
+for (const [name, colour, cx, cy, r, n] of zones) {
+  dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${colour}" opacity=".10"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colour}" stroke-opacity=".35" stroke-dasharray="3 6"/>`;
+  for (let i = 0; i < n; i++) {
+    const angle = rnd() * Math.PI * 2, dist = Math.sqrt(rnd()) * (r - 9), money = rnd();
+    const size = money > .96 ? 9 : money > .8 ? 5.5 : 3.2;
+    dots += `<circle cx="${(cx + Math.cos(angle) * dist).toFixed(1)}" cy="${(cy + Math.sin(angle) * dist).toFixed(1)}" r="${size}" fill="${colour}" opacity="${size > 8 ? 1 : .8}"/>`;
+  }
+  labels += `<text x="${cx}" y="${cy + r + 20}" text-anchor="middle" class="t">${name}</text><text x="${cx}" y="${cy + r + 37}" text-anchor="middle" class="s">${n === 120 ? "200 today" : n + " cases"}</text>`;
+}
+const flow = [[180, 265, 195, 300], [385, 300, 400, 215], [385, 335, 402, 348], [385, 370, 400, 480], [540, 200, 592, 250], [558, 350, 590, 300], [540, 500, 600, 455], [732, 262, 792, 235], [742, 450, 818, 492], [720, 345, 705, 370]];
+document.getElementById("swarm").innerHTML = shadow("sh1") +
+  `<text x="50" y="62" class="cap">THE SWARM</text><text x="50" y="92" class="big">Every dot is a case. Bigger dots are bigger dollars.</text>` +
+  flow.map(([a, b, c, e]) => `<path d="M${a},${b} L${c},${e}" stroke="#93a5f3" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>`).join("") + dots + labels +
+  `<g filter="url(#sh1)"><rect x="270" y="600" width="0" height="0"/><rect x="506" y="356" width="200" height="54" rx="14" fill="#fff"/></g><text x="522" y="378" class="t">CASE-10423 · $5,420</text><text x="522" y="397" class="s">Audit is recomputing the rate</text>
+   <circle cx="486" cy="372" r="13" fill="none" stroke="#0a0c24" stroke-width="2"/><circle cx="486" cy="372" r="9" fill="#f59f1b"/>
+   <g><rect x="50" y="610" width="900" height="56" rx="16" fill="#fff" opacity=".7"/><circle cx="80" cy="638" r="3.2" fill="#5468d4"/><text x="92" y="643" class="s">under $500</text><circle cx="190" cy="638" r="5.5" fill="#5468d4"/><text x="204" y="643" class="s">$500 to $5,000</text>
+     <circle cx="330" cy="638" r="9" fill="#5468d4"/><text x="348" y="643" class="s">over $5,000</text><text x="520" y="643" class="s">Click a dot to trace that case</text><text x="760" y="632" class="cap">IN FLIGHT</text><text x="760" y="656" class="num">166 cases · $38,110</text></g>`;
+
+// ---- 2. Case wall: one tile per case, coloured by the agent holding it
+const mix = [["Screening", "#19b5c9", 14], ["Resolution", "#5468d4", 46], ["Coverage", "#1d6ff2", 18], ["Audit", "#f59f1b", 30], ["Evidence", "#2fa24a", 16],
+  ["Critic", "#ec3fd3", 22], ["Validator", "#7b61ff", 20], ["Needs a person", "#f7b500", 28], ["Recovered", "#bfe6cb", 250], ["No recovery", "#d9ddec", 96]];
+let pool = []; mix.forEach(([, colour, n]) => { for (let i = 0; i < n; i++) pool.push(colour); });
+for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+const cols = 36, size = 19, gap = 4, gridLeft = 50, gridTop = 130;
+let tiles = pool.map((colour, i) => { const x = gridLeft + (i % cols) * (size + gap), y = gridTop + Math.floor(i / cols) * (size + gap);
+  return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="5" fill="${colour}"/>`; }).join("");
+const pick = 195, px = gridLeft + (pick % cols) * (size + gap), py = gridTop + Math.floor(pick / cols) * (size + gap);
+let legend = "", lx = 50;
+mix.forEach(([name, colour, n], i) => { const x = 50 + (i % 5) * 180, y = 560 + Math.floor(i / 5) * 48;
+  legend += `<rect x="${x}" y="${y}" width="16" height="16" rx="4" fill="${colour}"/><text x="${x + 24}" y="${y + 9}" class="t" style="font-size:13px">${name}</text><text x="${x + 24}" y="${y + 26}" class="s">${n} cases</text>`; });
+document.getElementById("wall").innerHTML = shadow("sh2") +
+  `<text x="50" y="62" class="cap">THE WALL</text><text x="50" y="92" class="big">One tile per case, coloured by who holds it now</text>` + tiles +
+  `<rect x="${px - 3}" y="${py - 3}" width="${size + 6}" height="${size + 6}" rx="7" fill="none" stroke="#0a0c24" stroke-width="2.5"/>
+   <g filter="url(#sh2)"><rect x="${px + 30}" y="${py - 30}" width="196" height="76" rx="14" fill="#fff"/></g>
+   <text x="${px + 46}" y="${py - 6}" class="t">CASE-10423 · $5,420</text><text x="${px + 46}" y="${py + 13}" class="s">With Audit for 4 seconds</text><text x="${px + 46}" y="${py + 31}" style="font:600 12px Inter;fill:#5468d4">Trace this case →</text>` + legend;
+
+// ---- 3. Subway trace for a single case (opens from a dot or a tile)
+if (d === "3") { document.getElementById("title").textContent = "CASE-10423"; document.getElementById("live").textContent = "Live · with Audit now"; }
+const done = "#5468d4", todo = "#c3cdf0";
+const stops = [[90, 330, "Intake", "09:42:01", 1], [220, 330, "Screening", "4 rules flagged", 1], [370, 330, "Resolution", "planned the work", 1], [520, 210, "Coverage", "authorization valid", 1],
+  [520, 330, "Audit", "recomputing now", 2], [520, 450, "Evidence", "queued", 0], [680, 330, "Critic", "next", 0], [810, 330, "Validator", "then verdict", 0]];
+document.getElementById("trace").innerHTML = shadow("sh3") +
+  `<text x="50" y="62" class="cap">CASE TRACE</text><text x="50" y="92" class="big">$5,420 · Authorization denial · Golden State</text>
+   <g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M520,330 H680 M430,450 H610 L680,330 H810 L870,240 H930 M810,330 L870,420 H930 M610,210 L680,330" stroke="${todo}"/>
+     <path d="M90,330 H370 L430,210 H610 M370,330 H520 M370,330 L430,450" stroke="${done}"/></g>` +
+  stops.map(([x, y, name, note, state]) => `<circle cx="${x}" cy="${y}" r="${state === 2 ? 15 : 12}" fill="${state === 1 ? done : "#fff"}" stroke="${state ? done : todo}" stroke-width="4"/>` +
+    (state === 2 ? `<circle cx="${x}" cy="${y}" r="24" fill="none" stroke="${done}" stroke-opacity=".35" stroke-width="3"/>` : "") +
+    `<text x="${x}" y="${y === 210 ? y - 38 : y + 42}" text-anchor="middle" class="t">${name}</text><text x="${x}" y="${y === 210 ? y - 21 : y + 59}" text-anchor="middle" class="s">${note}</text>`).join("") +
+  `<circle cx="930" cy="240" r="13" fill="#fff" stroke="${todo}" stroke-width="4"/><circle cx="930" cy="420" r="13" fill="#fff" stroke="${todo}" stroke-width="4"/>
+   <text x="930" y="208" text-anchor="middle" class="t">Auto-submitted</text><text x="930" y="456" text-anchor="middle" class="t">Human review</text><text x="930" y="473" text-anchor="middle" class="s">likely: above $1,000</text>
+   <g filter="url(#sh3)"><rect x="556" y="296" width="92" height="26" rx="9" fill="#5468d4"/></g><text x="602" y="314" text-anchor="middle" style="font:700 12px Inter;fill:#fff">$5,420</text>
+   <g><rect x="50" y="560" width="900" height="92" rx="16" fill="#fff" opacity=".7"/>
+     <text x="74" y="590" class="cap">WHAT HAS HAPPENED</text><text x="74" y="614" class="t" style="font-size:13px">Coverage found authorization AUTH-1 valid on the service date</text><text x="74" y="634" class="s">Audit is checking the contract rate against the $0 payment</text>
+     <text x="640" y="590" class="cap">TIME IN SYSTEM</text><text x="640" y="622" class="num">14 seconds</text><text x="800" y="590" class="cap">STOPS LEFT</text><text x="800" y="622" class="num">4</text></g>`;
+</script>
+</body>
+</html>
