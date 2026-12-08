@@ -1,0 +1,19 @@
+web/app/styles.css
+  s_2ec8b6ca6f453f::t_b2bd689c7a5ecd 143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b04eb9c91551719ebdc04ac1d200dd0f5bdd385",
+  "prompts": {},
+  "sessions": {
+    "s_2ec8b6ca6f453f": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_2ec8b6ca6f453f",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
