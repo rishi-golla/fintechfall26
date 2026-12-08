@@ -1,0 +1,19 @@
+AGENTS.md
+  s_c9963a08ae772f::t_2e25d8fdffa5a3 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1a312fa3ad6a0af426f9f85c72b6b23ba8f354f3",
+  "prompts": {},
+  "sessions": {
+    "s_c9963a08ae772f": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_c9963a08ae772f",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
