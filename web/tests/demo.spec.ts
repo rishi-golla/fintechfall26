@@ -7,7 +7,11 @@ const fixtures: Record<string, unknown> = {
   "workspace/overview": {claims: 1000, cases: 540, risk_cents: 3811000, urgent: 3, recovered_cents: 4821000,
     stages: {awaiting_approval: 12, investigating: 4, waiting: 9, paid: 200, closed: 12},
     stage_cents: {awaiting_approval: 1248000, investigating: 930000, waiting: 611000, paid: 4821000, closed: 1030000}},
-  "workspace/insights": {decisions: 212, automatic: 200,
+  "workspace/insights": {decisions: 212, wins: 193, automatic: 200,
+    expiring: {cents: 728000, cases: 2}, week: {cents: 421000, previous_cents: 356800},
+    needs_you: [
+      {case_id: caseId, payer: "golden-state", reason: "R-05", cpt: "81479", why: "Above the $1,000 limit", deadline: "2026-12-13", cents: 542000},
+      {case_id: "CASE-TEST-10424", payer: "pacific-shield", reason: "R-08", cpt: "80053", why: "Model review flagged it", deadline: "2026-12-10", cents: 186000}],
     waiting_reasons: [{label: "Above the $1,000 limit", cases: 7}, {label: "Flagged by model review", cases: 3}],
     recovered_series: [{at: "2026-11-07T10:00:00Z", cents: 1200000}, {at: "2026-12-06T10:00:00Z", cents: 4821000}],
     recent: [{case_id: caseId, payer: "pacific-shield", outcome: "overturned", recovered_cents: 84000, at: "2026-12-06T10:00:00Z", automatic: true}],
@@ -53,12 +57,12 @@ test("home shows money recovered and leads to the cases that need a person", asy
   await expect(page).toHaveURL("/platform");
   await expect(page.getByRole("heading", {name: "Home", level: 1})).toBeVisible();
   // Summary figures are whole dollars: recovered, then what waits on a person.
-  await expect(page.locator(".hero > strong")).toHaveText("$48,210");
-  await expect(page.locator(".cta > strong")).toHaveText("$12,480");
-  await expect(page.getByText("200 of 212 payer submissions needed no manual approval.")).toBeVisible();
+  await expect(page.locator(".hero-money strong")).toHaveText("$48,210");
+  await expect(page.getByRole("heading", {name: "12 cases need you · $12,480"})).toBeVisible();
+  await expect(page.getByText("193 of 212 submissions paid")).toBeVisible();
   await expect(page.getByText("Above the $1,000 limit")).toBeVisible();
   const queued = page.waitForRequest(request => new URL(request.url()).searchParams.get("stage") === "awaiting_approval");
-  await page.getByRole("link", {name: "Review and approve"}).click();
+  await page.getByRole("link", {name: "See all"}).click();
   await queued;
   await expect(page).toHaveURL("/claims/approval");
   await expect(page.getByRole("navigation", {name: "Page sections"}).getByRole("link", {name: /Needs approval/})).toHaveAttribute("aria-current", "page");
@@ -93,8 +97,8 @@ test("a case keeps its detail in tabs and approval uses the chosen reviewer role
 test("home has no accessibility violations", async ({page}, testInfo) => {
   await mockApi(page);
   await page.goto("/platform");
-  await expect(page.locator(".hero > strong")).toHaveText("$48,210");
-  await expect(page.getByRole("heading", {name: "Latest payer decisions"})).toBeVisible();
+  await expect(page.locator(".hero-money strong")).toHaveText("$48,210");
+  await expect(page.getByRole("heading", {name: /cases need you/})).toBeVisible();
   // Let the entrance animations finish so contrast is measured on the settled page.
   await page.waitForTimeout(2500);
   const accessibility = await new AxeBuilder({page}).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

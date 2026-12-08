@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, FileText, Filter, Minus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileText, Filter, X } from "lucide-react";
 import { ClaimFormViewer } from "./claim-forms/ClaimFormViewer";
 import { CountUp, Rise, gsap, useEntrance, useGSAP, useRise, useThumb } from "./motion";
 
@@ -42,9 +42,8 @@ export function Workspace({initialView}:{initialView:string[]}){
   return <QueryClientProvider client={client}><Shell initialView={initialView}/></QueryClientProvider>;
 }
 
-const sections = [["/platform","Home","home"],["/claims","Cases","cases"],["/agents","Agents","agents"],["/performance","Performance","performance"]] as const;
-const subtitles:Record<string,string> = {claims:"Flagged claims, grouped by who acts next",
-  performance:"Accuracy measured against the hidden answer key",demo:"Generate synthetic claims for the demo"};
+const sections = [["/platform","Home","home"],["/agents","Agents","agents"],["/claims","Cases","cases"],["/performance","Performance","performance"]] as const;
+const subtitles:Record<string,string> = {claims:"Flagged claims, grouped by who acts next",demo:"Generate synthetic claims for the demo"};
 // One solid icon set, drawn here so the sidebar does not depend on outline icons.
 const glyphs:Record<string,string> = {
   home:"M3 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm10 0a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM3 17a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm10-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z",
@@ -54,10 +53,6 @@ const glyphs:Record<string,string> = {
   demo:"M9 2h6v2h-1v5.2l5.4 9A2 2 0 0 1 17.7 21H6.3a2 2 0 0 1-1.7-2.8l5.4-9V4H9z",
 };
 function Glyph({name}:{name:string}){return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={glyphs[name]}/></svg>;}
-function Mark(){
-  return <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5468d4"/><stop offset="1" stopColor="#8ea0ff"/></linearGradient></defs>
-    <rect width="30" height="30" rx="9" fill="url(#mark)"/><path d="M8 19.5l5-5 3.4 3.4L22 11.5M17.6 11h4.9v4.9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
-}
 const roles:Role[] = ["analyst","manager","editor"];
 const cap=(text:string)=>text[0].toUpperCase()+text.slice(1);
 // Queue tabs group the recorded stages by who has to act next.
@@ -102,7 +97,7 @@ function Shell({initialView}:{initialView:string[]}){
   useGSAP(()=>{gsap.from(sidebar.current,{x:-24,autoAlpha:0,duration:.8,ease:"power3.out"});},{scope:sidebar});
   return <div className="shell">
     <aside className="sidebar" ref={sidebar}>
-      <Link href="/" className="brand" aria-label="ClaimForge landing page"><Mark/>ClaimForge</Link>
+      <Link href="/" className="brand" aria-label="ClaimForge landing page"><img src="/claimforge.png" alt="ClaimForge"/></Link>
       <nav aria-label="Workspace navigation">{sections.map(([url,label,icon])=>
         <Link key={url} href={url} aria-current={active===url?"page":undefined}><Glyph name={icon}/>{label}
           {url==="/claims"&&waitingCount>0&&<b aria-label={waitingCount+" waiting for approval"}>{count(waitingCount)}</b>}</Link>)}</nav>
@@ -154,10 +149,17 @@ function ErrorText({error}:{error:Error}){return <p className="error" role="aler
 type Board = {planted_claims:number;detected_claims:number;flagged_claims:number;precision:number|null;recall:number|null;correct_action_rate:number|null;identified_cents:number;evaluated_lines:number;false_appeals:number;false_appeal_rate:number|null;expected_recovery_cents:number;recovered_cents:number;investigated_cases:number};
 const pct=(value:number|null|undefined)=>value===null||value===undefined?"—":(value*100).toFixed(1)+"%";
 
-type Insights={recovered_series:{at:string;cents:number}[];decisions:number;automatic:number;
+type NeedsYou={case_id:string;payer:string;reason:string|null;cpt:string|null;why:string;deadline:string|null;cents:number};
+type Insights={recovered_series:{at:string;cents:number}[];decisions:number;wins:number;automatic:number;
+  expiring:{cents:number;cases:number};week:{cents:number;previous_cents:number};needs_you:NeedsYou[];
   recent:{case_id:string;payer:string;outcome:string;recovered_cents:number;at:string;automatic:boolean}[];waiting_reasons:{label:string;cases:number}[];
   by_payer:{payer:string;cents:number;cases:number}[];by_reason:{rule:string;cases:number}[]};
-const tabOf:Record<string,Group>={Recovered:"closed","Ready to recover":"approval","In progress":"progress",Waiting:"waiting","No recovery":"closed"};
+
+function dueLabel(deadline:string|null){
+  if(!deadline) return {text:"—",soon:false};
+  const days=Math.ceil((new Date(deadline+"T00:00:00").getTime()-Date.now())/864e5);
+  return {text:days<0?"Past due":days===0?"Today":days===1?"Tomorrow":"in "+days+" days",soon:days<=7};
+}
 
 function Home(){
   const overview=useTotals();
@@ -167,90 +169,53 @@ function Home(){
     gsap.from(select(".bar span"),{scaleX:0,transformOrigin:"left center",duration:.9,ease:"power3.out",stagger:.08,delay:.25});
     gsap.from(select(".bar-legend li"),{y:8,autoAlpha:0,duration:.4,stagger:.05,delay:.5});
   });
+  const table=useRef<HTMLDivElement>(null);
+  useEntrance(table,insights.data?.needs_you.map(i=>i.case_id).join()??"",select=>{gsap.from(select("tbody tr"),{y:10,autoAlpha:0,duration:.35,ease:"power2.out",stagger:.035});});
   if(overview.error) return <ErrorText error={overview.error}/>;
   if(!overview.data) return <p role="status">Loading totals…</p>;
   const data=overview.data, staged=data.stage_cents, more=insights.data;
-  const of=(key:Group)=>({cases:sumOf(data.stages,groups[key].stages),cents:sumOf(staged,groups[key].stages)});
-  const approval=of("approval");
-  const bar=[["Recovered",data.recovered_cents,"#2fa24a"],["Ready to recover",approval.cents,"#5468d4"],["In progress",of("progress").cents,"#93a5f3"],
-    ["Waiting",of("waiting").cents,"#f7b500"],["No recovery",sumOf(staged,["closed","rejected","no_action"]),"#b9c0d8"]] as const;
-  const flagged=bar.reduce((total,[,cents])=>total+cents,0);
+  const approval={cases:sumOf(data.stages,groups.approval.stages),cents:sumOf(staged,groups.approval.stages)};
+  const bar=[["Recovered",data.recovered_cents,"#2fa24a","closed"],["Needs you",approval.cents,"#5468d4","approval"],
+    ["Agents working",sumOf(staged,[...groups.progress.stages,...groups.waiting.stages]),"#93a5f3","progress"],
+    ["Correctly denied",sumOf(staged,["closed","rejected","no_action"]),"#b9c0d8","closed"]] as const;
+  const denied=bar.reduce((total,[,cents])=>total+cents,0);
+  const change=more&&more.week.previous_cents?Math.round((more.week.cents-more.week.previous_cents)/more.week.previous_cents*100):null;
   return <div className="fill">
-    <div className="dash" ref={hero}>
+    <div ref={hero}>
       <Panel className="hero">
-        <span>Recovered for Bayview Diagnostics</span>
-        <strong><CountUp value={data.recovered_cents} format={dollars}/></strong>
-        <p>Out of {dollars(flagged)} flagged across {count(data.cases)} cases.
-          {more&&more.decisions>0&&` ${count(more.automatic)} of ${count(more.decisions)} payer submissions needed no manual approval.`}</p>
-        <div className="bar" role="img" aria-label={"Flagged dollars: "+bar.map(([label,cents])=>label+" "+money(cents)).join(", ")}>
-          {bar.filter(([,cents])=>cents>0).map(([label,cents,color])=><span key={label} style={{flexGrow:cents,background:color}}/>)}</div>
-        <ul className="bar-legend">{bar.map(([label,cents,color])=><li key={label}><Link href={"/claims/"+tabOf[label]}><i style={{background:color}}/>{label}<strong>{dollars(cents)}</strong></Link></li>)}</ul>
-      </Panel>
-      <Panel className="cta">
-        <span>Waiting on your approval</span>
-        <strong><CountUp value={approval.cents} format={dollars}/></strong>
-        <p>{approval.cases?count(approval.cases)+" cases need a person.":"Nothing is waiting on you right now."}</p>
-        {more&&more.waiting_reasons.length>0&&<div className="reasons">{more.waiting_reasons.slice(0,3).map(r=><div key={r.label}>{r.label}<b>{count(r.cases)}</b></div>)}</div>}
-        <Link className="button solid" href="/claims/approval">Review and approve <ArrowRight size={16}/></Link>
+        <div className="hero-money">
+          <strong><CountUp value={data.recovered_cents} format={dollars}/></strong>
+          <p>recovered of {dollars(denied)} denied</p>
+        </div>
+        <div className="hero-split">
+          <div className="bar" role="img" aria-label={"Denied dollars: "+bar.map(([label,cents])=>label+" "+money(cents)).join(", ")}>
+            {bar.filter(([,cents])=>cents>0).map(([label,cents,color])=><span key={label} style={{flexGrow:cents,background:color}}/>)}</div>
+          <ul className="bar-legend">{bar.map(([label,cents,color,tab])=><li key={label}>
+            <Link href={"/claims/"+tab}><span><i style={{background:color}}/>{label}</span><strong>{dollars(cents)}</strong></Link></li>)}</ul>
+        </div>
       </Panel>
     </div>
     {insights.error&&<ErrorText error={insights.error}/>}
-    {more&&<div className="dash three"><RecoveryChart series={more.recovered_series}/><Stuck data={more}/><Decisions items={more.recent}/></div>}
+    {more&&<>
+      <div className="tiles">
+        <Rise className="tile stat"><span>Recovery rate</span><div><strong><CountUp value={denied?Math.round(data.recovered_cents/denied*100):0} format={v=>denied?v+"%":"—"}/></strong><small>of denied dollars won back</small></div></Rise>
+        <Rise className="tile stat"><span>Win rate</span><div><strong><CountUp value={more.decisions?Math.round(more.wins/more.decisions*100):0} format={v=>more.decisions?v+"%":"—"}/></strong><small>{more.decisions?count(more.wins)+" of "+count(more.decisions)+" submissions paid":"No submissions yet"}</small></div></Rise>
+        <Rise className="tile stat"><span>Expiring in 7 days</span><div><strong className={more.expiring.cents?"warn":""}><CountUp value={more.expiring.cents} format={dollars}/></strong><small>{count(more.expiring.cases)+" cases"}</small></div></Rise>
+        <Rise className="tile stat"><span>Recovered this week</span><div><strong><CountUp value={more.week.cents} format={dollars}/></strong><small className={change!==null&&change>0?"gain":""}>{change!==null?(change>0?"+":"")+change+"% vs last week":"No prior week to compare"}</small></div></Rise>
+      </div>
+      <Panel className="needs" title={<>{count(approval.cases)} case{approval.cases===1?"":"s"} need{approval.cases===1?"s":""} you · {dollars(approval.cents)}</>}
+        action={<Link className="more" href="/claims/approval">See all</Link>}>
+        <div className="table-scroll" ref={table}><table><thead><tr><th scope="col">Case</th><th scope="col">Payer</th><th scope="col">Why it needs you</th><th scope="col">Deadline</th><th scope="col" className="numeric">At stake</th><th scope="col"><span className="sr">Action</span></th></tr></thead>
+        <tbody>{more.needs_you.map(item=>{const due=dueLabel(item.deadline);return <tr key={item.case_id}>
+          <td><strong>{item.reason?rulesFor(item.reason):item.case_id}{item.cpt?" · "+item.cpt:""}</strong></td>
+          <td>{payers[item.payer]??item.payer}</td><td>{item.why}</td>
+          <td className={due.soon?"due":""}>{due.text}</td>
+          <td className="numeric"><strong>{dollars(item.cents)}</strong></td>
+          <td className="numeric"><Link className="button solid review" href={"/cases/"+item.case_id+"/approval"}>Review</Link></td></tr>;})}</tbody></table>
+        {!more.needs_you.length&&<p className="message">Nothing needs a person right now.</p>}</div>
+      </Panel>
+    </>}
   </div>;
-}
-
-function RecoveryChart({series}:{series:Insights["recovered_series"]}){
-  const chart=useRef<HTMLDivElement>(null);
-  useEntrance(chart,String(series.length),select=>{
-    const line=chart.current?.querySelector<SVGPathElement>("path.line");
-    if(!line) return;
-    const length=line.getTotalLength();
-    gsap.fromTo(line,{strokeDasharray:length,strokeDashoffset:length},{strokeDashoffset:0,duration:1.4,ease:"power2.inOut",clearProps:"strokeDasharray,strokeDashoffset"});
-    gsap.from(select("path.dot"),{autoAlpha:0,duration:.3,delay:1.3});
-    gsap.from(select("path.area"),{autoAlpha:0,duration:.8,delay:.8});
-  });
-  const width=420, height=150, top=series.at(-1)?.cents||1;
-  const points=[[0,height-10],...series.map((point,i)=>[(i+1)*width/series.length,height-10-point.cents/top*(height-24)])];
-  const path=points.map(([x,y],i)=>{
-    if(!i) return `M${x},${y}`;
-    const [px,py]=points[i-1], mid=(px+x)/2;
-    return `C${mid},${py} ${mid},${y} ${x},${y}`;
-  }).join(" ");
-  const time=(at?:string)=>at?new Date(at).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"}):"";
-  return <Panel title="Recovered over time"><div className="chart" ref={chart}>
-    {series.length?<><svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={"Cumulative recovery, now "+dollars(top)}>
-      <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5468d4" stopOpacity=".28"/><stop offset="1" stopColor="#5468d4" stopOpacity="0"/></linearGradient></defs>
-      {[0,1,2,3,4].map(i=><line key={i} x1="0" x2={width} y1={8+i*(height-16)/4} y2={8+i*(height-16)/4} stroke="#c3cdf0" strokeDasharray="8 8" vectorEffect="non-scaling-stroke"/>)}
-      <path className="area" d={`${path} L${width},${height} L0,${height}Z`} fill="url(#area)"/>
-      <path className="line" d={path} fill="none" stroke="#5468d4" strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
-      {/* A zero-length round-capped stroke stays a circle however the chart is stretched. */}
-      <path className="dot" d={`M${points.at(-1)![0]},${points.at(-1)![1]}h0`} stroke="#5468d4" strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
-    </svg><div className="chart-axis"><span>{time(series[0].at)}</span><span>{time(series.at(-1)!.at)}</span></div></>:
-    <p>Recoveries appear here as payers decide.</p>}
-  </div></Panel>;
-}
-
-function Stuck({data}:{data:Insights}){
-  const [by,setBy]=useState<"payer"|"reason">("payer");
-  const rows=by==="payer"?data.by_payer.map(r=>({key:r.payer,label:payers[r.payer]??r.payer,size:r.cents,text:dollars(r.cents)})):
-    data.by_reason.map(r=>({key:r.rule,label:rulesFor(r.rule),size:r.cases,text:count(r.cases)+" cases"}));
-  const largest=Math.max(1,...rows.map(r=>r.size));
-  const list=useRef<HTMLDivElement>(null);
-  useEntrance(list,by,select=>{gsap.from(select(".meter i"),{scaleX:0,transformOrigin:"left center",duration:.7,ease:"power3.out",stagger:.06});});
-  return <Panel title="Open money" action={<div className="segmented small" role="radiogroup" aria-label="Group open money by">
-      {(["payer","reason"] as const).map(key=><button key={key} role="radio" aria-checked={by===key} onClick={()=>setBy(key)}>{cap(key)}</button>)}</div>}>
-    <div className="meters" ref={list}>{rows.map(r=><div className="meter" key={r.key}><span>{r.label}</span><strong>{r.text}</strong><i style={{width:r.size/largest*100+"%"}}/></div>)}
-      {!rows.length&&<p>No open cases.</p>}</div></Panel>;
-}
-
-function Decisions({items}:{items:Insights["recent"]}){
-  const list=useRef<HTMLDivElement>(null);
-  useEntrance(list,items.map(i=>i.case_id).join(),select=>{gsap.from(select("a"),{x:14,autoAlpha:0,duration:.45,ease:"power2.out",stagger:.06});});
-  return <Panel title="Latest payer decisions" action={<Link className="more" href="/claims/closed">View all</Link>}><div className="rows decisions" ref={list}>
-    {items.map(i=><Link key={i.case_id} href={"/cases/"+i.case_id}><em className={i.recovered_cents?"":"held"}>{i.recovered_cents?<Check size={15} strokeWidth={3}/>:<Minus size={15} strokeWidth={3}/>}</em>
-      <span>{payers[i.payer]??i.payer}<small>{i.recovered_cents?"Overturned":"Denial upheld"}{i.automatic&&<span className="tag">Auto</span>}</small></span>
-      <strong className={i.recovered_cents?"gain":""}>{i.recovered_cents?"+"+dollars(i.recovered_cents):"$0"}</strong></Link>)}
-    {!items.length&&<p>No payer decisions yet. Approved cases appear here once the payer responds.</p>}</div></Panel>;
 }
 
 // A grid of dots where the first share are filled: shows a proportion without a chart.
@@ -261,6 +226,16 @@ function Units({share,tone=""}:{share:number;tone?:string}){
 function Performance(){
   const board=useQuery({queryKey:["scoreboard"],queryFn:()=>api<Board>("workspace/scoreboard")});
   const insights=useQuery({queryKey:["insights"],queryFn:()=>api<Insights>("workspace/insights")});
+  const dots=useRef<HTMLDivElement>(null);
+  useEntrance(dots,board.data?"ready":"loading",select=>{
+    gsap.from(select(".units i"),{scale:0,autoAlpha:0,duration:.3,ease:"power1.out",stagger:{each:.006}});
+  });
+  const meters=useRef<HTMLDivElement>(null);
+  useEntrance(meters,board.data&&insights.data?"ready":"loading",select=>{
+    gsap.from(select(".auto-bar i"),{scaleX:0,transformOrigin:"left center",duration:1.1,ease:"power3.out",delay:.3});
+    gsap.from(select(".why u"),{scaleX:0,transformOrigin:"left center",duration:.7,ease:"power3.out",stagger:.08,delay:.6});
+    gsap.from(select(".steps i"),{scaleX:0,transformOrigin:"left center",duration:.8,ease:"power3.out",stagger:.12,delay:.5});
+  });
   if(board.error||insights.error) return <ErrorText error={(board.error??insights.error)!}/>;
   if(!board.data||!insights.data) return <p role="status">Loading performance…</p>;
   const b=board.data, more=insights.data;
@@ -270,12 +245,12 @@ function Performance(){
   const routed=more.decisions+stopped.reduce((n,r)=>n+r.cases,0), share=routed?more.automatic/routed:0;
   const steps=[["Planted in the test data",b.expected_recovery_cents,""],["Found by the agents",b.identified_cents,""],["Paid by the payer",b.recovered_cents,"green"]] as const;
   return <div className="fill">
-    <div className="tiles three">
+    <div className="tiles three" ref={dots}>
       <Panel className="answer"><span>Does it catch the problems?</span><p className="say">Caught <b>{count(b.detected_claims)} of {count(b.planted_claims)}</b> real payment problems.</p><Units share={b.recall??0}/></Panel>
       <Panel className="answer"><span>Does it cry wolf?</span><p className="say"><b>{count(b.detected_claims)} of {count(b.flagged_claims)}</b> flags were real. The agents cleared the other {count(cleared)} themselves.</p><Units share={b.precision??0}/></Panel>
       <Panel className="answer"><span>Does it make the right call?</span><p className="say"><b className="good">{count(right)} of {count(b.evaluated_lines)}</b> claim lines got the right action, and <b className="good">{count(b.false_appeals)}</b> appeals were filed on correct denials.</p><Units share={b.correct_action_rate??0} tone="good"/></Panel>
     </div>
-    <div className="dash even stretch">
+    <div className="dash even stretch" ref={meters}>
       <Panel className="answer"><span>How much runs without a person?</span>
         <h2>{routed?pct(share).replace(".0","")+" of cases needed no manual approval":"No cases have been routed yet"}</h2>
         <div className="auto-bar" role="img" aria-label={"Automatic "+pct(share)+", goal 97%"}><i style={{width:share*100+"%"}}/><u/></div>
