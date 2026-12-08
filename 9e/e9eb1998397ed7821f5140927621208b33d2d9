@@ -1,0 +1,21 @@
+web/playwright.config.ts
+  s_8420279defce78::t_df91473e30487a 2-3,6,9
+web/tests/demo.spec.ts
+  s_8420279defce78::t_2ec7bd329496f2 1,4-49,51-52,54-66,69-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9ee9eb1998397ed7821f5140927621208b33d2d9",
+  "prompts": {},
+  "sessions": {
+    "s_8420279defce78": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_8420279defce78",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
