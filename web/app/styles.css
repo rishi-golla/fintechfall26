@@ -140,6 +140,7 @@ label :is(select, input, textarea) { font-size: 15px; color: var(--ink); }
 .dash.three { align-items: start; }
 .decisions a { align-items: center; justify-content: flex-start; gap: 12px; }
 .decisions a > strong { margin-left: auto; }
+.decisions a > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .decisions em { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #cfeed8; color: #17803a; }
 .decisions em.held { background: rgba(255, 255, 255, .6); color: var(--muted); }
 .tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--pill); color: #2f3f9e; font-size: 11px; font-weight: 600; }
