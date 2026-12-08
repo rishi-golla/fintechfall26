@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-const legacyReads = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents|\/remits)?|workspace\/(overview|insights|activity|agents|scoreboard|routing\/CASE-[A-Za-z0-9-]+|cases\/CASE-[A-Za-z0-9-]+\/review|reviews|learning)|reviews\/PROP-0042|stream)$/;
+const legacyReads = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents|\/remits|\/form)?|workspace\/(overview|insights|activity|agents|scoreboard|routing\/CASE-[A-Za-z0-9-]+|cases\/CASE-[A-Za-z0-9-]+\/review|reviews|learning)|reviews\/PROP-0042|stream)$/;
 const writes = /^workspace\/(generate|cases\/CASE-[A-Za-z0-9-]+\/(review|retry))$/;
 type Context = { params: Promise<{path:string[]}> };
 
@@ -25,7 +25,7 @@ async function proxy(request: NextRequest, context: Context) {
                 configured && role === "editor" ? process.env.CLAIMFORGE_DEMO_EDITOR : undefined;
   const base = process.env.CLAIMFORGE_API_URL ?? "http://127.0.0.1:8000";
   try {
-    const upstreamPath = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents)?)$/.test(path) ? "workspace/" + path : path;
+    const upstreamPath = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents|\/form)?)$/.test(path) ? "workspace/" + path : path;
     const upstream = await fetch(base + "/" + upstreamPath + request.nextUrl.search, {
       method: request.method, cache:"no-store", signal: request.signal,
       headers: {"Content-Type":"application/json", ...(token ? {Authorization:"Bearer "+token} : {})},

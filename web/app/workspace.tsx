@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, FileText, Filter, GitBranch, Minus, X } from "lucide-react";
 import { Background, ReactFlow } from "@xyflow/react";
+import { ClaimFormViewer } from "./claim-forms/ClaimFormViewer";
 import { CountUp, Rise, gsap, useEntrance, useGSAP, useRise, useThumb } from "./motion";
 
 type Role = "analyst" | "manager" | "editor";
@@ -391,7 +392,7 @@ function EvidenceTab({claim}:{claim:Claim}){
   const selected=documents.find(doc=>doc.doc_id===evidence)??documents[0];
   if(!selected) return <Panel><p className="message">No supporting documents are stored for this claim.</p></Panel>;
   return <div className="split">
-    <Panel title="Documents"><div className="inner">
+    <Panel title="Documents" action={<ClaimFormViewer claimId={claim.id}/>}><div className="inner">
       {documents.map(doc=><button className="doc" aria-pressed={selected.doc_id===doc.doc_id} onClick={()=>setEvidence(doc.doc_id)} key={doc.doc_id} title={doc.doc_id}><FileText size={17}/><span>{kindNames[doc.kind]??doc.kind.replaceAll("_"," ")}</span></button>)}</div></Panel>
     <Panel><div className="inner"><DocumentView document={selected} claim={claim}/></div></Panel>
   </div>;

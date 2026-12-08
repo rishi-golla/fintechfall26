@@ -23,7 +23,8 @@ async def stream_claims(engine, stop):
         # One full scenario cycle per seed (60 claims) so the mix stays realistic; each seed has new IDs.
         seed = int(time.time()) % 2_000_000_000
         import random
-        events = list(generate_extended(60, seed))
+        # The first claim of every cycle is the fixed showcase claim; the stream skips it so amounts vary.
+        events = [e for e in generate_extended(60, seed) if not e['claim_id'].endswith('-10423')]
         # Mix scenarios instead of emitting them in a block, and keep only some clean claims
         # (they create no cases), so agents see steady work.
         work = [e for e in events if any(k['expected_action'] != 'no_action' for k in e['answer_key'])]
