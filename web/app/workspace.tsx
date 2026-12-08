@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, FileText, Filter, GitBranch, Minus, X } from "lucide-react";
-import { Background, ReactFlow } from "@xyflow/react";
+import { ArrowLeft, ArrowRight, Check, FileText, Filter, Minus, X } from "lucide-react";
 import { ClaimFormViewer } from "./claim-forms/ClaimFormViewer";
 import { CountUp, Rise, gsap, useEntrance, useGSAP, useRise, useThumb } from "./motion";
 
@@ -44,7 +43,7 @@ export function Workspace({initialView}:{initialView:string[]}){
 }
 
 const sections = [["/platform","Home","home"],["/claims","Cases","cases"],["/agents","Agents","agents"],["/performance","Performance","performance"]] as const;
-const subtitles:Record<string,string> = {platform:"Bayview Diagnostics · recovery to date",claims:"Flagged claims, grouped by who acts next",agents:"The agents that investigate and verify every case",
+const subtitles:Record<string,string> = {claims:"Flagged claims, grouped by who acts next",
   performance:"Accuracy measured against the hidden answer key",demo:"Generate synthetic claims for the demo"};
 // One solid icon set, drawn here so the sidebar does not depend on outline icons.
 const glyphs:Record<string,string> = {
@@ -139,8 +138,8 @@ function RoleMenu({role,setRole}:{role:Role;setRole:(role:Role)=>void}){
   const menu=useRef<HTMLDivElement>(null);
   useGSAP(()=>{if(open) gsap.from(".menu",{y:8,scale:.96,autoAlpha:0,duration:.22,ease:"power2.out",transformOrigin:"bottom left"});},{scope:menu,dependencies:[open]});
   return <div className="role-menu" ref={menu}>
-    <button className="user" aria-haspopup="menu" aria-expanded={open} aria-label={"Demo reviewer: "+role+". Change role"} onClick={()=>setOpen(!open)}>
-      <i>{role.slice(0,2).toUpperCase()}</i><span>{cap(role)}<small>Demo reviewer</small></span></button>
+    <button className="user" aria-haspopup="menu" aria-expanded={open} title="Change the demo reviewer role" onClick={()=>setOpen(!open)}>
+      <i aria-hidden="true">{role.slice(0,2).toUpperCase()}</i><span>{cap(role)}<small>Demo reviewer</small></span></button>
     {open&&<div className="menu" role="menu" aria-label="Demo reviewer"><p>Demo reviewer</p>{roles.map(r=>
       <button key={r} role="menuitemradio" aria-checked={role===r} onClick={()=>{setRole(r);setOpen(false);}}>{cap(r)}{role===r&&<Check size={16}/>}</button>)}</div>}
   </div>;
@@ -176,7 +175,7 @@ function Home(){
   const bar=[["Recovered",data.recovered_cents,"#2fa24a"],["Ready to recover",approval.cents,"#5468d4"],["In progress",of("progress").cents,"#93a5f3"],
     ["Waiting",of("waiting").cents,"#f7b500"],["No recovery",sumOf(staged,["closed","rejected","no_action"]),"#b9c0d8"]] as const;
   const flagged=bar.reduce((total,[,cents])=>total+cents,0);
-  return <>
+  return <div className="fill">
     <div className="dash" ref={hero}>
       <Panel className="hero">
         <span>Recovered for Bayview Diagnostics</span>
@@ -190,14 +189,14 @@ function Home(){
       <Panel className="cta">
         <span>Waiting on your approval</span>
         <strong><CountUp value={approval.cents} format={dollars}/></strong>
-        <p>{approval.cases?count(approval.cases)+" cases need a person before they go to payers.":"Nothing is waiting on you right now."}</p>
+        <p>{approval.cases?count(approval.cases)+" cases need a person.":"Nothing is waiting on you right now."}</p>
         {more&&more.waiting_reasons.length>0&&<div className="reasons">{more.waiting_reasons.slice(0,3).map(r=><div key={r.label}>{r.label}<b>{count(r.cases)}</b></div>)}</div>}
         <Link className="button solid" href="/claims/approval">Review and approve <ArrowRight size={16}/></Link>
       </Panel>
     </div>
     {insights.error&&<ErrorText error={insights.error}/>}
     {more&&<div className="dash three"><RecoveryChart series={more.recovered_series}/><Stuck data={more}/><Decisions items={more.recent}/></div>}
-  </>;
+  </div>;
 }
 
 function RecoveryChart({series}:{series:Insights["recovered_series"]}){
@@ -207,7 +206,7 @@ function RecoveryChart({series}:{series:Insights["recovered_series"]}){
     if(!line) return;
     const length=line.getTotalLength();
     gsap.fromTo(line,{strokeDasharray:length,strokeDashoffset:length},{strokeDashoffset:0,duration:1.4,ease:"power2.inOut",clearProps:"strokeDasharray,strokeDashoffset"});
-    gsap.from(select("circle"),{scale:0,transformOrigin:"center",duration:.4,delay:1.3,ease:"back.out(2)"});
+    gsap.from(select("path.dot"),{autoAlpha:0,duration:.3,delay:1.3});
     gsap.from(select("path.area"),{autoAlpha:0,duration:.8,delay:.8});
   });
   const width=420, height=150, top=series.at(-1)?.cents||1;
@@ -219,11 +218,13 @@ function RecoveryChart({series}:{series:Insights["recovered_series"]}){
   }).join(" ");
   const time=(at?:string)=>at?new Date(at).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"}):"";
   return <Panel title="Recovered over time"><div className="chart" ref={chart}>
-    {series.length?<><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={"Cumulative recovery, now "+dollars(top)}>
+    {series.length?<><svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={"Cumulative recovery, now "+dollars(top)}>
       <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5468d4" stopOpacity=".28"/><stop offset="1" stopColor="#5468d4" stopOpacity="0"/></linearGradient></defs>
-      {[0,1,2,3,4].map(i=><line key={i} x1="0" x2={width} y1={8+i*(height-16)/4} y2={8+i*(height-16)/4} stroke="#c3cdf0" strokeDasharray="8 8"/>)}
+      {[0,1,2,3,4].map(i=><line key={i} x1="0" x2={width} y1={8+i*(height-16)/4} y2={8+i*(height-16)/4} stroke="#c3cdf0" strokeDasharray="8 8" vectorEffect="non-scaling-stroke"/>)}
       <path className="area" d={`${path} L${width},${height} L0,${height}Z`} fill="url(#area)"/>
-      <path className="line" d={path} fill="none" stroke="#5468d4" strokeWidth="2.6" strokeLinecap="round"/><circle cx={points.at(-1)![0]} cy={points.at(-1)![1]} r="4.5" fill="#5468d4" stroke="#eef1ff" strokeWidth="2"/>
+      <path className="line" d={path} fill="none" stroke="#5468d4" strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+      {/* A zero-length round-capped stroke stays a circle however the chart is stretched. */}
+      <path className="dot" d={`M${points.at(-1)![0]},${points.at(-1)![1]}h0`} stroke="#5468d4" strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
     </svg><div className="chart-axis"><span>{time(series[0].at)}</span><span>{time(series.at(-1)!.at)}</span></div></>:
     <p>Recoveries appear here as payers decide.</p>}
   </div></Panel>;
@@ -246,56 +247,47 @@ function Decisions({items}:{items:Insights["recent"]}){
   const list=useRef<HTMLDivElement>(null);
   useEntrance(list,items.map(i=>i.case_id).join(),select=>{gsap.from(select("a"),{x:14,autoAlpha:0,duration:.45,ease:"power2.out",stagger:.06});});
   return <Panel title="Latest payer decisions" action={<Link className="more" href="/claims/closed">View all</Link>}><div className="rows decisions" ref={list}>
-    {items.slice(0,4).map(i=><Link key={i.case_id} href={"/cases/"+i.case_id}><em className={i.recovered_cents?"":"held"}>{i.recovered_cents?<Check size={15} strokeWidth={3}/>:<Minus size={15} strokeWidth={3}/>}</em>
+    {items.map(i=><Link key={i.case_id} href={"/cases/"+i.case_id}><em className={i.recovered_cents?"":"held"}>{i.recovered_cents?<Check size={15} strokeWidth={3}/>:<Minus size={15} strokeWidth={3}/>}</em>
       <span>{payers[i.payer]??i.payer}<small>{i.recovered_cents?"Overturned":"Denial upheld"}{i.automatic&&<span className="tag">Auto</span>}</small></span>
       <strong className={i.recovered_cents?"gain":""}>{i.recovered_cents?"+"+dollars(i.recovered_cents):"$0"}</strong></Link>)}
     {!items.length&&<p>No payer decisions yet. Approved cases appear here once the payer responds.</p>}</div></Panel>;
 }
 
-const donutColors=[["#1d6ff2","#1552bd"],["#f5a53b","#8a5200"],["#6aab35","#39690f"],["#ec3fd3","#a8168f"],["#7b61ff","#5236d6"],["#19b5c9","#0a6c79"],["#f04a2a","#a82d18"],["#8a90a8","#4f556f"]];
-function Donut({data}:{data:Totals}){
-  const parts=stageOrder.filter(k=>data.stages[k]).map((k,i)=>({key:k,n:data.stages[k],colors:donutColors[i%donutColors.length]}));
-  const total=parts.reduce((sum,p)=>sum+p.n,0);
-  const circumference=2*Math.PI*40;
-  let offset=0;
-  const wrap=useRef<HTMLDivElement>(null);
-  useEntrance(wrap,"donut",select=>{
-    gsap.from(select("circle"),{attr:{"stroke-dasharray":`0 ${circumference}`},duration:1,ease:"power2.out",stagger:.1});
-    gsap.from(select(".legend li"),{x:10,autoAlpha:0,duration:.4,stagger:.06,delay:.3});
-  });
-  return <Panel title="Case status breakdown"><div className="donut-wrap" ref={wrap}>
-    <svg viewBox="0 0 100 100" role="img" aria-label={count(total)+" cases by status"}>
-      <g transform="rotate(-90 50 50)">{parts.map(p=>{
-        const length=p.n/total*circumference, start=offset;
-        offset+=length;
-        return <circle key={p.key} cx="50" cy="50" r="40" fill="none" stroke={p.colors[0]} strokeWidth="11" strokeDasharray={`${Math.max(0,length-1)} ${circumference}`} strokeDashoffset={-start}/>;
-      })}</g>
-      <text x="50" y="50" textAnchor="middle" dominantBaseline="central" style={{fontSize:13}}>{count(total)}</text>
-    </svg>
-    <ul className="legend">{parts.map(p=><li key={p.key}><strong>{Math.round(p.n/total*100)}%</strong><span style={{color:p.colors[1]}}>{stageNames[p.key]}</span></li>)}
-      {!parts.length&&<li><span>No cases yet.</span></li>}</ul>
-  </div></Panel>;
+// A grid of dots where the first share are filled: shows a proportion without a chart.
+function Units({share,tone=""}:{share:number;tone?:string}){
+  const filled=Math.round(Math.max(0,Math.min(1,share))*120);
+  return <div className="units" aria-hidden="true">{Array.from({length:120},(_,i)=><i key={i} className={i<filled?tone||"on":""}/>)}</div>;
 }
 function Performance(){
-  const overview=useTotals();
   const board=useQuery({queryKey:["scoreboard"],queryFn:()=>api<Board>("workspace/scoreboard")});
-  if(overview.error||board.error) return <ErrorText error={(overview.error??board.error)!}/>;
-  if(!overview.data||!board.data) return <p role="status">Loading performance…</p>;
-  const b=board.data;
-  return <>
-    <div className="tiles"><Rise className="tile"><span>Screening recall</span><strong>{pct(b.recall)}</strong><small>{b.detected_claims}/{b.planted_claims} planted claims flagged</small></Rise>
-      <Rise className="tile"><span>Screening precision</span><strong>{pct(b.precision)}</strong><small>{b.detected_claims}/{b.flagged_claims} flagged claims have a real issue</small></Rise>
-      <Rise className="tile"><span>Correct action rate</span><strong>{pct(b.correct_action_rate)}</strong><small>{b.evaluated_lines} lines from {b.investigated_cases} investigated cases</small></Rise>
-      <Rise className="tile"><span>False appeal rate</span><strong>{pct(b.false_appeal_rate)}</strong><small>{b.false_appeals} outbound actions on correct denials</small></Rise></div>
-    <div className="dash even">
-      <Panel title="Dollars against the answer key"><div className="rows">
-        <a><span>Planted in the dataset</span><strong>{dollars(b.expected_recovery_cents)}</strong></a>
-        <a><span>Identified by the agents</span><strong>{dollars(b.identified_cents)}</strong></a>
-        <a><span>Recovered from the simulated payer</span><strong>{dollars(b.recovered_cents)}</strong></a>
-        <p className="muted">Measured against a hidden answer key that the agents cannot read.</p></div></Panel>
-      <Donut data={overview.data}/>
+  const insights=useQuery({queryKey:["insights"],queryFn:()=>api<Insights>("workspace/insights")});
+  if(board.error||insights.error) return <ErrorText error={(board.error??insights.error)!}/>;
+  if(!board.data||!insights.data) return <p role="status">Loading performance…</p>;
+  const b=board.data, more=insights.data;
+  const right=Math.round((b.correct_action_rate??0)*b.evaluated_lines), cleared=b.flagged_claims-b.detected_claims;
+  // Cases routed since approval by exception: sent automatically, approved by a person, or still waiting on one.
+  const stopped=more.waiting_reasons.filter(r=>r.label!=="Verified before automatic approval");
+  const routed=more.decisions+stopped.reduce((n,r)=>n+r.cases,0), share=routed?more.automatic/routed:0;
+  const steps=[["Planted in the test data",b.expected_recovery_cents,""],["Found by the agents",b.identified_cents,""],["Paid by the payer",b.recovered_cents,"green"]] as const;
+  return <div className="fill">
+    <div className="tiles three">
+      <Panel className="answer"><span>Does it catch the problems?</span><p className="say">Caught <b>{count(b.detected_claims)} of {count(b.planted_claims)}</b> real payment problems.</p><Units share={b.recall??0}/></Panel>
+      <Panel className="answer"><span>Does it cry wolf?</span><p className="say"><b>{count(b.detected_claims)} of {count(b.flagged_claims)}</b> flags were real. The agents cleared the other {count(cleared)} themselves.</p><Units share={b.precision??0}/></Panel>
+      <Panel className="answer"><span>Does it make the right call?</span><p className="say"><b className="good">{count(right)} of {count(b.evaluated_lines)}</b> claim lines got the right action, and <b className="good">{count(b.false_appeals)}</b> appeals were filed on correct denials.</p><Units share={b.correct_action_rate??0} tone="good"/></Panel>
     </div>
-  </>;
+    <div className="dash even stretch">
+      <Panel className="answer"><span>How much runs without a person?</span>
+        <h2>{routed?pct(share).replace(".0","")+" of cases needed no manual approval":"No cases have been routed yet"}</h2>
+        <div className="auto-bar" role="img" aria-label={"Automatic "+pct(share)+", goal 97%"}><i style={{width:share*100+"%"}}/><u/></div>
+        <span>What still stops for a person</span>
+        <div className="why">{stopped.map(r=><div key={r.label}>{r.label}<i><u style={{width:r.cases/Math.max(1,...stopped.map(x=>x.cases))*100+"%"}}/></i><b>{count(r.cases)}</b></div>)}
+          {!stopped.length&&<p>Nothing is waiting on a person.</p>}</div>
+        <p className="muted">Counts cases verified since approval by exception was switched on.</p></Panel>
+      <Panel className="answer"><span>Does the money add up?</span><h2>From planted to paid</h2>
+        <div className="steps">{steps.map(([label,cents,tone])=><div key={label} className={tone}>{label}<b>{dollars(cents)}</b><i style={{width:cents/Math.max(1,b.expected_recovery_cents)*100+"%"}}/></div>)}</div>
+        <p className="muted">Measured against a hidden answer key that the agents cannot read. Paid only counts cases that were approved and submitted.</p></Panel>
+    </div>
+  </div>;
 }
 
 function Queue({group}:{group:Group}){
@@ -499,50 +491,105 @@ function ApprovalTab({role,caseId}:{role:Role;caseId:string}){
   </div>;
 }
 
+// Every agent is a plain dot with two eyes; colour and the way it moves while working tell them apart.
+const bots:Record<string,string> = {screening:"#00b8c4",resolution:"#4f5bd5",coverage:"#1f7aff",audit:"#ff9a1f",evidence:"#12b76a",critic:"#f0349b",validator:"#7a5cff"};
+function Bot({name,working=false,off=false,size=64}:{name:string;working?:boolean;off?:boolean;size?:number}){
+  return <span className={"bot "+name+(working?" working":"")+(off?" off":"")} style={{"--c":bots[name],fontSize:size} as CSSProperties} aria-hidden="true">
+    <span className="bot-body"><span className="bot-eyes"><i/><i/></span>{name==="screening"&&<span className="bot-scan"/>}</span>
+    {name==="resolution"&&<span className="bot-orbit"><b/><b/><b/></span>}{name==="validator"&&<span className="bot-ring"/>}</span>;
+}
+
+type Routing={task_id:string|null;attempts:number;status:string;state:string|null;last_error:string|null;
+  investigation?:{metadata?:{visited?:unknown};artifacts?:{name:string;parts:{data:{findings?:{agent:string;kind:string;rationale:string;amount_usd:string}[];proposal?:{action:string}|null}}[]}[]}|null};
+type Step="done"|"now"|"todo"|"skip";
+// Where each stop sits on the trace, as a percentage of the drawing.
+const stops:Record<string,[number,number,string]> = {intake:[5,50,"Intake"],screening:[17,50,"Screening"],resolution:[31,50,"Resolution"],coverage:[47,20,"Coverage"],audit:[47,50,"Audit"],evidence:[47,80,"Evidence"],
+  critic:[63,50,"Critic"],validator:[76,50,"Validator"],auto:[92,27,"Submitted automatically"],human:[92,73,"Human review"]};
+const tracks=[["intake","screening"],["screening","resolution"],["resolution","coverage"],["resolution","audit"],["resolution","evidence"],["coverage","critic"],["audit","critic"],["evidence","critic"],
+  ["critic","validator"],["validator","auto"],["validator","human"]];
+
 function HistoryTab({id}:{id:string}){
-  const route=useQuery({queryKey:["routing",id],queryFn:()=>api<{task_id:string|null;attempts:number;status:string;state:string;last_error:string|null}>("workspace/routing/"+id)});
+  const record=useQuery({queryKey:["case",id],queryFn:()=>api<Detail>("cases/"+id)});
+  const route=useQuery({queryKey:["routing",id],queryFn:()=>api<Routing>("workspace/routing/"+id),refetchInterval:2000});
+  const verification=useQuery({queryKey:["verification",id],queryFn:()=>api<Verified>("cases/"+id+"/verification")});
   const audit=useQuery({queryKey:["audit",id],queryFn:()=>api<{integrity_ok:boolean;events:number;head_hash?:string}>("cases/"+id+"/audit")});
-  if(route.error||audit.error) return <ErrorText error={(route.error??audit.error)!}/>;
-  const task=route.data?.task_id, chain=audit.data;
-  return <div className="dash">
-    <Panel title={<><GitBranch size={18}/> Investigation handoff</>} action={<span>{route.data?.status?.replaceAll("_"," ")??(route.isPending?"Loading":"Waiting for worker")}</span>}>
-      <div className="graph"><ReactFlow fitView nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{hideAttribution:true}}
-        nodes={[{id:"screen",data:{label:"Claim screening"},position:{x:0,y:0}},{id:"router",data:{label:"Routing outbox"},position:{x:210,y:0}},
-        {id:"resolution",data:{label:task?"Resolution · assigned":"Resolution · pending"},position:{x:420,y:0}}]}
-        edges={[{id:"a",source:"screen",target:"router"},{id:"b",source:"router",target:"resolution",animated:route.data?.state==="TASK_STATE_WORKING"}]}><Background color="#b0c2ff"/></ReactFlow></div>
-      <div className="inner"><p>{task?"Task ID "+task:"The case is queued for the Resolution agent."}</p>{route.data?.last_error&&<p className="muted">Last note: {route.data.last_error}</p>}</div></Panel>
-    <Panel title="Audit chain" action={chain&&<span className={"badge "+(chain.integrity_ok?"green":"red")}>{chain.integrity_ok?"Integrity intact":"Integrity mismatch"}</span>}><div className="rows">
-      <a><span>Recorded events</span><strong>{chain?count(chain.events):"—"}</strong></a>
-      {chain?.head_hash&&<p className="muted" style={{overflowWrap:"anywhere"}}>Head hash {chain.head_hash}</p>}
-      <p className="muted">Each event is hashed with the one before it, so any edit to the record is detectable.</p></div></Panel>
-  </div>;
+  if(route.error||audit.error||record.error) return <ErrorText error={(route.error??audit.error??record.error)!}/>;
+  if(!route.data||!record.data) return <p role="status">Loading the case trace…</p>;
+  const item=record.data, chain=audit.data, checked=verification.data;
+  const result=route.data.investigation?.artifacts?.find(a=>a.name==="claim-investigation-result")?.parts[0]?.data;
+  const findings=result?.findings??[];
+  const visited=new Set([...findings.map(f=>f.agent),...(Array.isArray(route.data.investigation?.metadata?.visited)?route.data.investigation!.metadata!.visited as string[]:[])]);
+  const finished=route.data.state==="TASK_STATE_COMPLETED", automatic=checked?.routing?.automatic===true;
+  const review:Step=checked?"done":finished&&item.stage==="investigating"?"now":finished?"skip":"todo";
+  const step:Record<string,Step>={intake:"done",screening:"done",resolution:finished?"done":route.data.task_id?"now":"todo",critic:review,validator:review,
+    auto:automatic?"done":"todo",human:checked&&!automatic?(item.stage==="awaiting_approval"?"now":"done"):"todo"};
+  for(const name of ["coverage","audit","evidence"]) step[name]=finished?(visited.has(name)?"done":"skip"):"todo";
+  const outcome=item.recovered_cents?"+"+dollars(item.recovered_cents)+" recovered":item.stage==="closed"?"denial upheld":"";
+  const note:Record<string,string>={intake:"",screening:item.reasons.length+" rules flagged",
+    resolution:finished?(result?.proposal?.action.replaceAll("_"," ")??"no action proposed"):route.data.task_id?"investigating":"queued",
+    critic:checked?checked.reviews.reduce((n,r)=>n+(r.critique?.concerns.length??0),0)+" concerns":review==="skip"?"nothing to review":"",
+    validator:checked?[...new Set(checked.reviews.map(r=>r.verification.verdict.replaceAll("_"," ")))].join(", "):"",
+    auto:automatic?(outcome||"sent to the payer"):"",human:step.human==="todo"?"":(outcome||item.stage_label.toLowerCase())};
+  for(const name of ["coverage","audit","evidence"]){const n=findings.filter(f=>f.agent===name).length;note[name]=step[name]==="skip"?"not needed":step[name]==="done"?(n?n+(n===1?" finding":" findings"):"consulted"):"";}
+  const lit=(a:string,b:string)=>step[a]==="done"&&(step[b]==="done"||step[b]==="now");
+  return <>
+    <Panel title="Case trace" action={<span>{item.stage_label} · {money(item.recovered_cents||item.risk_cents)}</span>}><div className="trace">
+      <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">{tracks.map(([a,b])=><path key={a+b} d={`M${stops[a][0]*10},${stops[a][1]*4} L${stops[b][0]*10},${stops[b][1]*4}`} className={lit(a,b)?"lit":""} vectorEffect="non-scaling-stroke"/>)}</svg>
+      <ol>{Object.entries(stops).map(([name,[x,y,label]])=><li key={name} className={"stop "+step[name]} style={{left:x+"%",top:y+"%"}} aria-current={step[name]==="now"?"step":undefined}>
+        {name in bots?<Bot name={name} size={42} off={step[name]==="todo"||step[name]==="skip"} working={step[name]==="now"}/>:<span className="stop-mark"/>}
+        <strong>{label}</strong><small>{note[name]}</small></li>)}</ol>
+    </div></Panel>
+    <div className="dash">
+      <Panel title="What the agents found"><div className="rows found">
+        {findings.slice(0,2).map((f,i)=><a key={i}><Bot name={f.agent in bots?f.agent:"resolution"} size={26}/><span>{f.rationale}<small>{cap(f.agent)} · {f.kind.replaceAll("_"," ")}</small></span><strong>{money(Number(f.amount_usd)*100)}</strong></a>)}
+        {!findings.length&&<p>{item.note??"No findings have been recorded for this case yet."}</p>}
+        {checked?.routing&&<p className="muted">{checked.routing.reason}</p>}</div></Panel>
+      <Panel title="Audit chain" action={chain&&<span className={"badge "+(chain.integrity_ok?"green":"red")}>{chain.integrity_ok?"Integrity intact":"Integrity mismatch"}</span>}><div className="rows">
+        <a><span>Recorded events</span><strong>{chain?count(chain.events):"—"}</strong></a>
+        <p className="muted">Each event is hashed with the one before it, so any edit to the record is detectable.</p></div></Panel>
+    </div>
+  </>;
 }
 
 type AgentInfo={name:string;port:number;role:string;summary:string;online:boolean;skills:string[];queued:number;running:number;parked:number;completed:number;failed:number;per_minute:number;recent:{task_id:string;state:string;case_id:string|null;skill:string|null}[];in_backend:boolean;reviews:number|null};
+// Canvas positions on a 1000 by 800 drawing, and the links cases travel along.
+const seats:Record<string,[number,number]> = {screening:[100,400],resolution:[340,400],coverage:[570,150],audit:[610,400],evidence:[570,660],critic:[870,260],validator:[870,560]};
+const links=[["screening","resolution",0],["resolution","coverage",-30],["resolution","audit",0],["resolution","evidence",30],["audit","critic",-20],["critic","validator",40]] as const;
+const listTabs={all:"All",approval:"Need you",closed:"Done"} as const;
 function Agents(){
   const result=useQuery({queryKey:["agents"],refetchInterval:2000,queryFn:()=>api<{agents:AgentInfo[]}>("workspace/agents")});
+  const totals=useTotals();
+  const feed=useQuery({queryKey:["activity"],refetchInterval:3000,queryFn:()=>api<{items:{case_id:string;payer:string;risk_cents:number;stage:string;stage_label:string}[]}>("workspace/activity?limit=40")});
+  const [show,setShow]=useState<keyof typeof listTabs>("all");
   if(result.error) return <ErrorText error={result.error}/>;
   if(!result.data) return <p role="status">Loading agents…</p>;
   const by=Object.fromEntries(result.data.agents.map(a=>[a.name,a]));
-  const busy=(n:string)=>(by[n]?.running??0)+(by[n]?.queued??0);
-  const label=(n:string,text:string)=>text+(busy(n)?` · ${busy(n)} active`:"");
-  const node=(id:string,text:string,x:number,y:number,agent?:string)=>({id,data:{label:agent?label(agent,text):text},position:{x,y},
-    className:agent&&busy(agent)?"busy":undefined});
-  const nodes=[node("screen","Screening",0,90),node("router","Router",160,90),node("resolution","Resolution",330,90,"resolution"),
-    node("coverage","Coverage",520,0,"coverage"),node("audit","Audit",520,90,"audit"),node("evidence","Evidence",520,180,"evidence"),
-    node("validator","Validator",720,45,"validator"),node("critic","Critic",720,135,"critic"),node("human","Human approval",900,90)];
-  const edge=(a:string,b:string)=>({id:a+b,source:a,target:b,animated:busy(a)>0||busy(b)>0});
-  const edges=[edge("screen","router"),edge("router","resolution"),edge("resolution","coverage"),edge("resolution","audit"),edge("resolution","evidence"),
-    edge("resolution","critic"),edge("critic","validator"),edge("validator","human")];
-  // The learning agent has its own tab; the mesh shows the six that handle cases.
-  const working=result.data.agents.filter(a=>a.name!=="learning");
-  return <>
-    <Panel title="How a case moves through the agents" action={<span>Updates every 2 seconds</span>}><div className="graph"><ReactFlow fitView nodes={nodes} edges={edges} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{hideAttribution:true}}><Background color="#b0c2ff"/></ReactFlow></div></Panel>
-    <div className="tiles three">{working.map(a=><Rise className="tile agent" key={a.name}>
-      <div className="agent-head"><h2>{cap(a.name)}</h2><span className={"badge "+(a.online?"green":"red")}>{a.online?"Online":"Offline"}</span></div>
-      <small>{a.summary}</small>
-      <p><strong>{count(a.completed)}</strong> done · <strong>{a.running+a.queued}</strong> active · <strong>{a.failed}</strong> failed</p>
-    </Rise>)}</div></>;
+  const stages=totals.data?.stages;
+  const active=(name:string)=>name==="screening"?(stages?.queued??0):(by[name]?.running??0)+(by[name]?.queued??0);
+  const done=(name:string)=>name==="screening"?(totals.data?.cases??0):(by[name]?.completed??0);
+  const doing=(name:string)=>name==="screening"?"Screening new claims":(by[name]?.recent.find(t=>t.state==="running")?.skill??by[name]?.skills[0]??"working").replaceAll("_"," ");
+  const curve=(a:string,b:string,bend:number)=>{const [x1,y1]=seats[a],[x2,y2]=seats[b];return `M${x1},${y1} Q${(x1+x2)/2},${(y1+y2)/2+bend} ${x2},${y2}`;};
+  const rows=(feed.data?.items??[]).filter(i=>show==="all"||(show==="approval"?i.stage==="awaiting_approval":groups.closed.stages.includes(i.stage as never))).slice(0,8);
+  const stats=[["In flight",sumOf(stages,groups.progress.stages),""],["Need you",sumOf(stages,groups.approval.stages),"hot"],["Waiting",sumOf(stages,groups.waiting.stages),""],["Done",sumOf(stages,groups.closed.stages),""]] as const;
+  return <div className="agents">
+    <Panel><div className="floor"><div className="floor-box">
+      <svg viewBox="0 0 1000 800" aria-hidden="true">{links.map(([a,b,bend])=><g key={a+b}><path d={curve(a,b,bend)}/>
+        {active(b)>0&&<circle r="6" fill={bots[b]}><animateMotion dur="1.6s" repeatCount="indefinite" path={curve(a,b,bend)}/></circle>}</g>)}</svg>
+      {Object.entries(seats).map(([name,[x,y]])=>{const busy=active(name);
+        return <div key={name} className={"seat"+(busy?" busy":"")} style={{left:x/10+"%",top:y/8+"%","--c":bots[name]} as CSSProperties}>
+          {busy>0&&<span className="doing"><span>{cap(doing(name))}</span>{busy>1&&<b>+{busy-1}</b>}</span>}
+          <Bot name={name} working={busy>0} off={name!=="screening"&&by[name]?.online===false}/>
+          <strong>{cap(name)}</strong><small>{count(busy)} active · {count(done(name))} done</small></div>;})}
+    </div></div></Panel>
+    <Panel><div className="case-side">
+      <div className="side-stats">{stats.map(([label,value,tone])=><div key={label} className={tone}><b>{count(value)}</b>{label}</div>)}</div>
+      <div className="segmented small" role="radiogroup" aria-label="Show cases">{Object.entries(listTabs).map(([key,label])=>
+        <button key={key} role="radio" aria-checked={show===key} onClick={()=>setShow(key as keyof typeof listTabs)}>{label}</button>)}</div>
+      <div className="rows cases-live">{rows.map(i=><Link key={i.case_id} href={"/cases/"+i.case_id+"/history"}><span>{i.case_id}<small>{payers[i.payer]??i.payer}</small></span>
+        <span className="right"><strong>{dollars(i.risk_cents)}</strong><span className={"badge "+(stageTone[i.stage]??"neutral")}>{i.stage_label}</span></span></Link>)}
+        {feed.data&&!rows.length&&<p>No cases here yet.</p>}{feed.error&&<ErrorText error={feed.error}/>}</div>
+    </div></Panel>
+  </div>;
 }
 function Learning(){
   const result=useQuery({queryKey:["learning"],queryFn:()=>api<{instructions:{agent:string;version:number;run_id:string}[];benchmarks:{run_id:string;payload:{accepted:boolean}}[]}>("workspace/learning")});
