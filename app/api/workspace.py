@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, or_, select, text
 
 from app.api.claims import Session, case as case_detail
 from app.models.claims import Case, Claim, RoutingOutbox, ScreenResult
@@ -77,17 +77,19 @@ async def cases(session: Session, payer: str = '', priority: str = '', cursor: s
             raise HTTPException(422, 'Unknown routing status')
         query = query.where(RoutingOutbox.task_id.is_(None) if routing == 'queued' else RoutingOutbox.task_id.is_not(None))
     if stage:
-        if stage not in {v[0] for v in STAGES.values()}:
+        # One stage or a comma-separated group of stages (a queue tab).
+        stages = set(stage.split(','))
+        if not stages <= {v[0] for v in STAGES.values()}:
             raise HTTPException(422, 'Unknown stage')
         paid_ids = select(text('case_id')).select_from(text('ops.payer_decision')).where(
             text("(payload->>'recovered_cents')::bigint > 0"))
-        wanted = [k for k, v in STAGES.items() if v[0] == stage]
-        if stage == 'paid':
-            query = query.where(Case.id.in_(paid_ids))
-        elif stage == 'closed':
-            query = query.where(Case.status == 'closed', Case.id.notin_(paid_ids))
-        else:
-            query = query.where(Case.status.in_(wanted))
+        wanted = [k for k, v in STAGES.items() if v[0] in stages - {'paid', 'closed'}]
+        conditions = [Case.status.in_(wanted)] if wanted else []
+        if 'paid' in stages:
+            conditions.append(Case.id.in_(paid_ids))
+        if 'closed' in stages:
+            conditions.append(and_(Case.status == 'closed', Case.id.notin_(paid_ids)))
+        query = query.where(or_(*conditions))
     if page is not None and cursor:
         raise HTTPException(422, 'Use either page or cursor, not both')
     total = await session.scalar(select(func.count()).select_from(query.subquery()))
@@ -162,18 +164,57 @@ async def overview(session: Session):
     open_risk = await session.scalar(select(func.coalesce(func.sum(Case.dollars_at_risk), 0)).where(
         Case.status.notin_(['closed', 'rejected', 'no_action_needed'])))
     recovered = await session.scalar(text("SELECT COALESCE(SUM((payload->>'recovered_cents')::bigint),0) FROM ops.payer_decision"))
-    rows = (await session.execute(text("""SELECT c.status, COALESCE(d.recovered,0) AS recovered, count(*) AS n
+    rows = (await session.execute(text("""SELECT c.status, COALESCE(d.recovered,0) AS recovered, count(*) AS n,
+        SUM(c.dollars_at_risk) AS dollars
         FROM ops.case c LEFT JOIN (SELECT case_id, SUM((payload->>'recovered_cents')::bigint) AS recovered
         FROM ops.payer_decision GROUP BY case_id) d ON d.case_id=c.id GROUP BY 1,2"""))).mappings().all()
-    stages = {}
+    stages, stage_cents = {}, {}
     for row in rows:
         key = stage_of(row['status'], row['recovered'])[0]
         stages[key] = stages.get(key, 0) + row['n']
+        stage_cents[key] = stage_cents.get(key, 0) + cents(row['dollars'])
     return {'claims': await session.scalar(select(func.count()).select_from(Claim)),
             'cases': await session.scalar(select(func.count()).select_from(Case)),
-            'risk_cents': cents(open_risk), 'stages': stages,
+            'risk_cents': cents(open_risk), 'stages': stages, 'stage_cents': stage_cents,
             'urgent': await session.scalar(select(func.count()).select_from(Case).where(Case.priority == 0)),
             'recovered_cents': recovered}
+
+
+@router.get('/insights')
+async def insights(session: Session):
+    """Home page breakdowns: recovery over time, where open dollars sit and the latest payer decisions."""
+    decisions = (await session.execute(text("""SELECT d.case_id, d.created_at, (d.payload->>'recovered_cents')::bigint AS recovered,
+        d.payload->>'outcome' AS outcome, cl.payer_id, p.analyst FROM ops.payer_decision d
+        JOIN ops.case c ON c.id=d.case_id JOIN core.claim cl ON cl.id=c.claim_id
+        JOIN ops.proposal_review p ON p.id=d.proposal_id ORDER BY d.created_at"""))).mappings().all()
+    total, series = 0, []
+    for row in decisions:
+        total += row['recovered']
+        series.append({'at': row['created_at'], 'cents': total})
+    step = max(1, len(series) // 60)
+    payers = (await session.execute(text("""SELECT cl.payer_id, COALESCE(SUM(c.dollars_at_risk), 0) AS dollars, count(*) AS cases
+        FROM ops.case c JOIN core.claim cl ON cl.id=c.claim_id
+        WHERE c.status NOT IN ('closed','rejected','no_action_needed') GROUP BY 1 ORDER BY 2 DESC"""))).mappings().all()
+    reasons = (await session.execute(text("""SELECT f->>'rule' AS rule, count(DISTINCT c.id) AS cases
+        FROM ops.case c JOIN ops.screen_result s ON s.claim_id=c.claim_id, jsonb_array_elements(s.findings) f
+        WHERE c.status NOT IN ('closed','rejected','no_action_needed') GROUP BY 1 ORDER BY 2 DESC LIMIT 5"""))).mappings().all()
+    from app.auto_approval import limit_usd
+    waiting = {}
+    for row in (await session.execute(text("""SELECT v.payload->'routing'->>'reason' AS reason, count(*) AS n
+            FROM ops.case c LEFT JOIN ops.verification v ON v.case_id=c.id
+            WHERE c.status IN ('needs_review','pending','needs_manager','approved') GROUP BY 1"""))).mappings():
+        reason = row['reason'] or ''
+        label = (f'Above the ${limit_usd():,.0f} limit' if 'above' in reason else 'Random quality sample' if 'sample' in reason
+                 else 'Filing window closed' if 'window' in reason else 'Flagged by model review' if 'verification' in reason
+                 else 'Verified before automatic approval')
+        waiting[label] = waiting.get(label, 0) + row['n']
+    return {'waiting_reasons': [{'label': k, 'cases': v} for k, v in sorted(waiting.items(), key=lambda item: -item[1])],
+            'recovered_series': series[::step] + (series[-1:] if (len(series) - 1) % step else []),
+            'decisions': len(decisions), 'automatic': sum(row['analyst'] == 'auto-approval' for row in decisions),
+            'recent': [{'case_id': r['case_id'], 'payer': r['payer_id'], 'outcome': r['outcome'], 'recovered_cents': r['recovered'],
+                        'at': r['created_at'], 'automatic': r['analyst'] == 'auto-approval'} for r in decisions[-5:][::-1]],
+            'by_payer': [{'payer': r['payer_id'], 'cents': cents(r['dollars']), 'cases': r['cases']} for r in payers],
+            'by_reason': [dict(r) for r in reasons]}
 
 
 @router.post('/cases/{case_id}/retry')
