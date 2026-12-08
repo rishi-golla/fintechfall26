@@ -1,0 +1,35 @@
+app/api/workspace.py
+  s_862c05bb9cbd04::t_d6c05609602e7a 12,153-160
+app/claim_form.py
+  s_862c05bb9cbd04::t_7ecfd734c4bb10 1-63
+app/claims/world.py
+  s_862c05bb9cbd04::t_790b1650b24ea3 7-8,24-25,29,48,54-55
+app/demo_worker.py
+  s_862c05bb9cbd04::t_a8420bfc4dcbbe 26-27
+sim/extended.py
+  s_862c05bb9cbd04::t_10760b6ffd08ad 14,50-51
+web/app/api/[...path]/route.ts
+  s_862c05bb9cbd04::t_6d7306b902a969 3,28
+web/app/claim-forms/ClaimFormViewer.tsx
+  s_862c05bb9cbd04::t_7975309abec321 1-43
+web/app/claim-forms/templates.ts
+  s_862c05bb9cbd04::t_44a41cf3d5b36c 1-100
+web/app/workspace.tsx
+  s_862c05bb9cbd04::t_7903724208cd0b 9,395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7da400769e754591fbebe3472d5a1e00a4a42157",
+  "prompts": {},
+  "sessions": {
+    "s_862c05bb9cbd04": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_862c05bb9cbd04",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
