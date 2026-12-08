@@ -1,0 +1,53 @@
+.serena/.gitignore
+  s_ced7a99a93a088::t_b9bcc9658a3e45 1-2
+.serena/project.yml
+  s_ced7a99a93a088::t_dc482cdec4d86c 1-168
+mockups/agents.html
+  s_ced7a99a93a088::t_3343b7fe94ae58 1-229
+mockups/agents2.html
+  s_ced7a99a93a088::t_9e75d9fd5cc110 1-197
+mockups/agents3.html
+  s_ced7a99a93a088::t_f22054da7f2d1f 1-112
+mockups/agents4.html
+  s_ced7a99a93a088::t_3573f9e8a5eaf9 1-134
+mockups/blobs.html
+  s_ced7a99a93a088::t_263568f8c75818 1-86
+mockups/dots.html
+  s_ced7a99a93a088::t_262225298443ba 1-79
+mockups/home.html
+  s_ced7a99a93a088::t_e4c5c17b1da4b4 1-224
+mockups/home3.html
+  s_ced7a99a93a088::t_132857702535e8 1-60
+mockups/icons2.html
+  s_ced7a99a93a088::t_88dfb0c0053b3c 1-83
+mockups/icons3.html
+  s_ced7a99a93a088::t_a5a30917e5c2c0 1-93
+mockups/icons4.html
+  s_ced7a99a93a088::t_0464beb8122bf8 1-75
+mockups/icons5.html
+  s_ced7a99a93a088::t_797caf9ac59970 1-60
+mockups/icons6.html
+  s_ced7a99a93a088::t_9bbc6d02e11269 1-56
+mockups/pages.html
+  s_ced7a99a93a088::t_c1df300a24efa0 1-88
+web/AGENTS.md
+  s_ced7a99a93a088::t_090f3f33ad6efa 1-9
+web/next-env.d.ts
+  s_ced7a99a93a088::t_9bde1cc06bee84 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f138f5313710d48423a141568e3463e1d44bff4b",
+  "prompts": {},
+  "sessions": {
+    "s_ced7a99a93a088": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_ced7a99a93a088",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
