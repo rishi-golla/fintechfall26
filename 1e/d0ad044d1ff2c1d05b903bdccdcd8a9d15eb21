@@ -1,0 +1,23 @@
+app/api/verification.py
+  s_de137e8f59dc65::t_2d520b46bbc825 12,184-186,197-198
+app/auto_approval.py
+  s_de137e8f59dc65::t_8b929b576784b8 1-64
+tests/test_auto_approval.py
+  s_de137e8f59dc65::t_a423c8c681787f 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1ed0ad044d1ff2c1d05b903bdccdcd8a9d15eb21",
+  "prompts": {},
+  "sessions": {
+    "s_de137e8f59dc65": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_de137e8f59dc65",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
