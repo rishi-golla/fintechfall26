@@ -1,0 +1,19 @@
+app/claims/world.py
+  s_8a34bc894fa4b0::t_5997aeac58ffd9 48-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "306c7c3071ac3ef89065c44619b604bf401fb352",
+  "prompts": {},
+  "sessions": {
+    "s_8a34bc894fa4b0": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_8a34bc894fa4b0",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
