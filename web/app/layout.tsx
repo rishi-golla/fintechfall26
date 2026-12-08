@@ -1,3 +1,5 @@
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/manrope/wght.css";
 import "./styles.css";
 import "./motion.css";
 import "@xyflow/react/dist/style.css";

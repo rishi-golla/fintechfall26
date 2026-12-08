@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from common.envelope import TaskError
+from common.model_review import review_reasoning
 from common.runtime import ClaimAgent
 from verification_learning.integrity_platform import (
     Concern,
@@ -55,9 +56,19 @@ class ValidatorAgent(ClaimAgent):
         fetched = await run.tool("get_review_sources", claim_id=env.claim_id)
         sources = fetched["sources"]
         sources["evidence_hashes"] = {**sources.get("evidence_hashes", {}), **subject.get("evidence_hashes", {})}
+        # Second opinion on the reasoning, once per final verdict; the journal replays it on retries.
+        review = None
+        if env.task_type == "verify_proposal":
+            # The reviewer is told which facts code has already established, so it judges only the reasoning.
+            as_of = date.fromisoformat(subject["as_of"])
+            checked = [check for check in Validator().verify(proposal, findings, sources, as_of=as_of).checks
+                       if check.severity == "hard"]
+            review = await run.step("model-review:v2", lambda: review_reasoning(self.http, proposal, findings, sources, checked))
         verification = Validator().verify(proposal, findings, sources, as_of=date.fromisoformat(subject["as_of"]),
-                                          concerns=concerns)
+                                          concerns=concerns,
+                                          model_review=(lambda *_: review["supported"]) if review else None)
         data = plain(asdict(verification))
+        data["model_review"] = review
         if env.task_type == "verify_concerns":
             upheld = [c for c in data["concerns_checked"] if c["upheld"]]
             outcome = "concerns_found" if upheld or data["unresolved_concerns"] else "no_concerns"

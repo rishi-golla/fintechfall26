@@ -28,6 +28,10 @@ services:
       CLAIMFORGE_DEMO_COUNT: ${CLAIMFORGE_DEMO_COUNT:-20}
       CLAIMFORGE_DEMO_SEED: ${CLAIMFORGE_DEMO_SEED:-42}
       CLAIMFORGE_ROUTER_AUTOSTART: "true"
+      # Approval by exception: verified cases under the limit are submitted without a person.
+      CLAIMFORGE_AUTO_SUBMIT: ${CLAIMFORGE_AUTO_SUBMIT:-1}
+      CLAIMFORGE_AUTO_SUBMIT_MAX_USD: ${CLAIMFORGE_AUTO_SUBMIT_MAX_USD:-1000}
+      CLAIMFORGE_AUTO_SUBMIT_SAMPLE: ${CLAIMFORGE_AUTO_SUBMIT_SAMPLE:-0.05}
       CLAIMFORGE_DEMO_STREAM: ${CLAIMFORGE_DEMO_STREAM:-true}
       CLAIMFORGE_STREAM_INTERVAL: ${CLAIMFORGE_STREAM_INTERVAL:-3}
       CLAIMFORGE_STREAM_MAX_CLAIMS: ${CLAIMFORGE_STREAM_MAX_CLAIMS:-1000}
@@ -70,6 +74,9 @@ services:
       # Simulated latency per tool call (seconds) so agent work is visible in fixture mode; 0 disables.
       CLAIMFORGE_TOOL_LATENCY: ${CLAIMFORGE_TOOL_LATENCY:-0.6}
       CLAIMFORGE_API_URL: http://backend:8000
+      # Optional independent model review for the Validator; without a key that check stays failed.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAIMFORGE_REVIEW_MODEL: ${CLAIMFORGE_REVIEW_MODEL:-claude-haiku-5-5}
       CLAIMFORGE_BIND: 0.0.0.0
       CLAIMFORGE_STATE_DIR: /state
     volumes:

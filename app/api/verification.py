@@ -9,6 +9,7 @@ from decimal import Decimal
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select, text
 
+from app import auto_approval
 from app.api.claims import Session
 from app.models.claims import Case, Claim, Document, RoutingOutbox
 from app.schemas.claims import ClaimPayload
@@ -180,6 +181,9 @@ async def verify_case(session, case_id):
     payload.update(case_id=case_id, task_id=route.task_id, investigation_hash=digest(snapshot))
     verdicts = [r['verification']['verdict'] for r in payload['reviews']]
     case.status = 'verification_rejected' if 'rejected' in verdicts else 'needs_review'
+    automatic, reason = auto_approval.route(case_id, case.dollars_at_risk, payload['reviews'],
+                                            (await session.get(Claim, case.claim_id)).payload)
+    payload['routing'] = {'automatic': automatic, 'reason': reason}
     await session.execute(text('''INSERT INTO ops.verification(task_id,case_id,payload,content_hash)
         VALUES (:id,:case,CAST(:payload AS jsonb),:hash)'''),
         {"id": route.task_id, "case": case_id, "payload": canonical_json(payload), "hash": digest(payload)})
@@ -190,6 +194,8 @@ async def verify_case(session, case_id):
         await session.execute(text("""INSERT INTO ops.proposal_review(id,case_id,task_id,payload,status)
             VALUES(:id,:case,:task,CAST(:payload AS jsonb),'pending') ON CONFLICT(id) DO NOTHING"""),
             {"id":"PROP-"+case_id,"case":case_id,"task":route.task_id,"payload":canonical_json(review_payload)})
+        if automatic:
+            await auto_approval.submit(session, case, "PROP-"+case_id, payload['reviews'], reason)
     return payload
 
 

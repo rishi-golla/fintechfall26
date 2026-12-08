@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-const legacyReads = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents|\/remits|\/form)?|workspace\/(overview|activity|agents|scoreboard|routing\/CASE-[A-Za-z0-9-]+|cases\/CASE-[A-Za-z0-9-]+\/review|reviews|learning)|reviews\/PROP-0042|stream)$/;
+const legacyReads = /^(cases(\/CASE-[A-Za-z0-9-]+)?|claims\/CLM-[A-Za-z0-9-]+(\/documents|\/remits|\/form)?|workspace\/(overview|insights|activity|agents|scoreboard|routing\/CASE-[A-Za-z0-9-]+|cases\/CASE-[A-Za-z0-9-]+\/review|reviews|learning)|reviews\/PROP-0042|stream)$/;
 const writes = /^workspace\/(generate|cases\/CASE-[A-Za-z0-9-]+\/(review|retry))$/;
 type Context = { params: Promise<{path:string[]}> };
 
