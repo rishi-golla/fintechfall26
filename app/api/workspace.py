@@ -2,7 +2,7 @@
 import os
 import json
 import hmac
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -189,6 +189,22 @@ async def overview(session: Session):
             'recovered_cents': recovered}
 
 
+def person_reason(reason):
+    """Short label for why a case stopped for a person, from the recorded routing reason."""
+    from app.auto_approval import limit_usd
+    if 'above' in reason:
+        return f'Above the ${limit_usd():,.0f} limit'
+    if 'sample' in reason:
+        return 'Quality sample'
+    if 'window' in reason:
+        return 'Filing window closed'
+    if 'verification' in reason:
+        return 'Model review flagged it'
+    if 'switched off' in reason:
+        return 'Automatic submission is off'
+    return 'Needs sign-off'
+
+
 @router.get('/insights')
 async def insights(session: Session):
     """Home page breakdowns: recovery over time, where open dollars sit and the latest payer decisions."""
@@ -201,6 +217,33 @@ async def insights(session: Session):
         total += row['recovered']
         series.append({'at': row['created_at'], 'cents': total})
     step = max(1, len(series) // 60)
+    wins = sum(row['recovered'] > 0 for row in decisions)
+    now, week_ago = datetime.now(UTC), datetime.now(UTC) - timedelta(days=7)
+    aware = lambda at: at if at.tzinfo else at.replace(tzinfo=UTC)
+    this_week = sum(r['recovered'] for r in decisions if aware(r['created_at']) >= week_ago)
+    last_week = sum(r['recovered'] for r in decisions if week_ago - timedelta(days=7) <= aware(r['created_at']) < week_ago)
+    expiring = (await session.execute(text("""SELECT COALESCE(SUM(c.dollars_at_risk),0) AS dollars, count(*) AS cases
+        FROM ops.case c JOIN core.claim cl ON cl.id=c.claim_id
+        WHERE c.status NOT IN ('closed','rejected','no_action_needed')
+          AND cl.payload->>'filing_deadline' <= :by"""),
+        {'by': (date.today() + timedelta(days=7)).isoformat()})).mappings().one()
+    attention = (await session.execute(text("""SELECT c.id, c.dollars_at_risk, cl.payer_id, cl.payload,
+        s.findings, v.payload->'routing'->>'reason' AS why
+        FROM ops.case c JOIN core.claim cl ON cl.id=c.claim_id
+        JOIN ops.screen_result s ON s.claim_id=cl.id
+        LEFT JOIN ops.verification v ON v.case_id=c.id
+        WHERE c.status IN ('needs_review','pending','needs_manager','approved')
+        ORDER BY cl.payload->>'filing_deadline' NULLS LAST, c.dollars_at_risk DESC LIMIT 8"""))).mappings().all()
+    needs_you = []
+    for row in attention:
+        payload = row['payload'] or {}
+        findings = row['findings'] or []
+        first = findings[0] if findings else {}
+        lines = {line.get('id'): line for line in payload.get('lines', [])}
+        line = lines.get(first.get('line_id')) or next(iter(lines.values()), {})
+        needs_you.append({'case_id': row['id'], 'payer': row['payer_id'], 'reason': first.get('rule'),
+                          'cpt': line.get('cpt'), 'why': person_reason(row['why'] or ''),
+                          'deadline': payload.get('filing_deadline'), 'cents': cents(row['dollars_at_risk'])})
     payers = (await session.execute(text("""SELECT cl.payer_id, COALESCE(SUM(c.dollars_at_risk), 0) AS dollars, count(*) AS cases
         FROM ops.case c JOIN core.claim cl ON cl.id=c.claim_id
         WHERE c.status NOT IN ('closed','rejected','no_action_needed') GROUP BY 1 ORDER BY 2 DESC"""))).mappings().all()
@@ -219,7 +262,10 @@ async def insights(session: Session):
         waiting[label] = waiting.get(label, 0) + row['n']
     return {'waiting_reasons': [{'label': k, 'cases': v} for k, v in sorted(waiting.items(), key=lambda item: -item[1])],
             'recovered_series': series[::step] + (series[-1:] if (len(series) - 1) % step else []),
-            'decisions': len(decisions), 'automatic': sum(row['analyst'] == 'auto-approval' for row in decisions),
+            'decisions': len(decisions), 'wins': wins, 'automatic': sum(row['analyst'] == 'auto-approval' for row in decisions),
+            'expiring': {'cents': cents(expiring['dollars']), 'cases': expiring['cases']},
+            'week': {'cents': this_week, 'previous_cents': last_week},
+            'needs_you': needs_you,
             'recent': [{'case_id': r['case_id'], 'payer': r['payer_id'], 'outcome': r['outcome'], 'recovered_cents': r['recovered'],
                         'at': r['created_at'], 'automatic': r['analyst'] == 'auto-approval'} for r in decisions[-5:][::-1]],
             'by_payer': [{'payer': r['payer_id'], 'cents': cents(r['dollars']), 'cases': r['cases']} for r in payers],
