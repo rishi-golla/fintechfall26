@@ -1,0 +1,19 @@
+web/next-env.d.ts
+  s_5a2ef5dc44a713::t_e5ef4f7d206d7b 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7148a7da97b340bfce4fe42437645779579b9600",
+  "prompts": {},
+  "sessions": {
+    "s_5a2ef5dc44a713": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_5a2ef5dc44a713",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
