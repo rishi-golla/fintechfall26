@@ -1,0 +1,29 @@
+docs/demo-scripts/00-run-of-show.md
+  s_d6d406ebe1aa96::t_879996cc8a06b9 1-36
+docs/demo-scripts/01-home.md
+  s_d6d406ebe1aa96::t_fc98c0f998d6ce 1-47
+docs/demo-scripts/02-agents.md
+  s_d6d406ebe1aa96::t_395c5260172e71 1-53
+docs/demo-scripts/03-traces.md
+  s_d6d406ebe1aa96::t_b566b599ccce7d 1-57
+docs/demo-scripts/04-cases.md
+  s_d6d406ebe1aa96::t_6e4b9cba333d4f 1-64
+docs/demo-scripts/05-performance.md
+  s_d6d406ebe1aa96::t_34b287886ae6f0 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fda3f23f3b1c380fef90f5400d7c405636182c83",
+  "prompts": {},
+  "sessions": {
+    "s_d6d406ebe1aa96": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_d6d406ebe1aa96",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
