@@ -1,0 +1,21 @@
+web/app/styles.css
+  s_2aa24f74c59a12::t_697c23523a6caa 47,50,52-53,60,106-108,217-218
+web/app/workspace.tsx
+  s_2aa24f74c59a12::t_fa81bdab4a9a59 7,86,102,108,228,257-258,260-262,264,272-273,298,319,327,432,435,442,446-448
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e9ea529dcf3b4d5cef1bcd35ce438ab1b4571df",
+  "prompts": {},
+  "sessions": {
+    "s_2aa24f74c59a12": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_2aa24f74c59a12",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
