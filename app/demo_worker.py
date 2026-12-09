@@ -10,18 +10,21 @@ log = logging.getLogger('uvicorn.error')
 
 
 async def stream_claims(engine, stop):
-    """Trickle claims in one at a time so the agents always have live work (bounded by a claim cap)."""
+    """Stream claims in continuously, a few per second by default (bounded by a claim cap)."""
     import time
     from sqlalchemy import func, select
     from sqlalchemy.ext.asyncio import async_sessionmaker
     from app.models.claims import Claim
     from sim.extended import generate_extended
     from ingest.pipeline import ingest, screen_event
-    interval = max(1.0, float(os.getenv('CLAIMFORGE_STREAM_INTERVAL', '3')))
-    cap = int(os.getenv('CLAIMFORGE_STREAM_MAX_CLAIMS', '1000'))
+    interval = max(0.05, float(os.getenv('CLAIMFORGE_STREAM_INTERVAL', '0.24')))
+    cap = int(os.getenv('CLAIMFORGE_STREAM_MAX_CLAIMS', '50000'))
+    loop = asyncio.get_running_loop()
+    seed = 0
     while not stop.is_set():
         # One full scenario cycle per seed (60 claims) so the mix stays realistic; each seed has new IDs.
-        seed = int(time.time()) % 2_000_000_000
+        # A cycle can finish within a second, so never reuse the previous seed.
+        seed = max(int(time.time()) % 2_000_000_000, seed + 1)
         import random
         # The first claim of every cycle is the fixed showcase claim; the stream skips it so amounts vary.
         events = [e for e in generate_extended(60, seed) if not e['claim_id'].endswith('-10423')]
@@ -34,6 +37,7 @@ async def stream_claims(engine, stop):
         for event in events:
             if stop.is_set():
                 return
+            started = loop.time()
             try:
                 async with async_sessionmaker(engine)() as session:
                     total = await session.scalar(select(func.count()).select_from(Claim))
@@ -41,13 +45,15 @@ async def stream_claims(engine, stop):
                     labels = event.pop('answer_key')
                     await ingest(engine, event, labels)
                     await screen_event(engine, event)
-                    log.info(json.dumps({'event': 'stream_claim', 'claim_id': event['claim_id'], 'total': total + 1}))
+                    if total % 50 == 0:
+                        log.info(json.dumps({'event': 'stream_claim', 'claim_id': event['claim_id'], 'total': total + 1}))
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
                 log.error(json.dumps({'event': 'stream_failed', 'error': type(exc).__name__}))
             try:
-                await asyncio.wait_for(stop.wait(), interval)
+                # Pace from the start of this claim, so saving time does not lower the rate.
+                await asyncio.wait_for(stop.wait(), max(0.001, interval - (loop.time() - started)))
             except asyncio.TimeoutError:
                 pass
 
@@ -71,7 +77,10 @@ async def run_demo_worker(engine, stop):
             from ingest.pipeline import ingest, screen_event
             count = min(500, max(1, int(os.getenv('CLAIMFORGE_DEMO_COUNT', '20'))))
             seed = int(os.getenv('CLAIMFORGE_DEMO_SEED', '42'))
-            for event in generate_extended(count, seed):
+            # The fixed test claim (-10423) is for the test suite; the app shows generated claims only.
+            for event in generate_extended(count + 1, seed):
+                if event['claim_id'].endswith('-10423'):
+                    continue
                 try:
                     labels = event.pop('answer_key')
                     created = await ingest(engine, event, labels)
@@ -80,6 +89,7 @@ async def run_demo_worker(engine, stop):
                 except Exception as exc:
                     log.error(json.dumps({'event':'demo_intake_failed','claim_id':event['claim_id'],'error':type(exc).__name__}))
         if os.getenv('CLAIMFORGE_ROUTER_AUTOSTART', 'false').lower() == 'true':
+            from app.learning import learn
             from router.main import dispatch
             from ingest.worker import run
 
@@ -95,7 +105,8 @@ async def run_demo_worker(engine, stop):
                     await asyncio.sleep(2)
 
             children = [asyncio.create_task(supervise('intake', lambda: run(once=True))),
-                        asyncio.create_task(supervise('dispatch', lambda: dispatch(engine, limit=20)))]
+                        asyncio.create_task(supervise('dispatch', lambda: dispatch(engine, limit=20))),
+                        asyncio.create_task(supervise('learning', lambda: learn(engine)))]
             if os.getenv('CLAIMFORGE_DEMO_STREAM', 'false').lower() == 'true':
                 children.append(asyncio.create_task(stream_claims(engine, stop)))
             await stop.wait()

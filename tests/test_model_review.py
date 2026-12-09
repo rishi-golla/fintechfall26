@@ -44,7 +44,7 @@ async def test_reviewer_sends_only_cited_documents_and_returns_its_answer(monkey
 
 
 @pytest.mark.asyncio
-async def test_reviewer_failure_leaves_the_case_for_a_person(monkeypatch):
+async def test_reviewer_failure_leaves_the_check_unanswered(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     async with reviewer(None, status=401) as http:
         assert await review_reasoning(http, PROPOSAL, [FINDING], SOURCES) is None

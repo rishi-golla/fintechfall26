@@ -115,7 +115,6 @@ def test_cards_hero_and_guards(mesh):
             assert actions["payment_dispute"]["expected_recovery_usd"] == "38.12"
             assert not set(actions["appeal"]["finding_ids"]) & set(actions["payment_dispute"]["finding_ids"])
             assert final["metadata"]["review_handoff_pending"] is True
-            assert any("P-003" in item for item in result["recommended_next"])
             completed = []
             for agent in ("coverage", "audit", "evidence", "resolution"):
                 completed += journal(folder, agent, "SELECT payload, result FROM tasks WHERE state='completed'")

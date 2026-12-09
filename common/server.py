@@ -32,6 +32,7 @@ from common.config import LEASE_SECONDS, RECONCILE_SECONDS, SERVICES, fixture_mo
 from common.controls import validate_proposal_total
 from common.envelope import DelegationMeta, ResultArtifact, TaskEnvelope
 from common.investigation import Audit, Coverage, Evidence, Resolution
+from common.lessons import LearningAgent
 from common.policy_refs import validate_policy_references
 from common.review_agents import CriticAgent, ValidatorAgent
 from common.provider import OpenAIProvider, trace
@@ -42,7 +43,8 @@ from common.wire import get_task
 
 logger = logging.getLogger(__name__)
 AGENTS = {"coverage": Coverage, "audit": Audit, "evidence": Evidence, "resolution": Resolution,
-          "validator": ValidatorAgent, "critic": CriticAgent}
+          "validator": ValidatorAgent, "critic": CriticAgent,
+          "learning": LearningAgent}
 STATES = {
     "queued": ("SUBMITTED", "queued"), "running": ("WORKING", "investigating"),
     "parked": ("INPUT_REQUIRED", None), "completed": ("COMPLETED", "proposed"),

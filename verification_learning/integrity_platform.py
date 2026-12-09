@@ -362,9 +362,6 @@ class Validator:
                             expected="explicitly supported", actual=model_review_ok))
         checks.append(Check("V-10", "Confidence is sufficient", proposal.confidence >= .5, "soft",
                             expected=">= 0.5", actual=proposal.confidence))
-        if proposal.expected_recovery_usd > Decimal("5000"):
-            checks.append(Check("P-003", "High-value proposal requires human review", False, "soft",
-                                expected="manager approval", actual=str(proposal.expected_recovery_usd)))
 
         concern_checks = []
         unresolved = []

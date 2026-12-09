@@ -108,7 +108,9 @@ async def dispatch(engine, case_id=None, limit=20):
 
         while count < limit and await deliver_one(engine, send, case_id):
             count += 1
-        await reconcile(engine, http, case_id, limit)
+        # Check on more tasks than were just sent: never-polled tasks go first, so an equal number
+        # would starve older, finished ones when claims arrive quickly.
+        await reconcile(engine, http, case_id, limit * 5)
     from fastapi import HTTPException
 
     from app.api.verification import verify_case
@@ -117,10 +119,15 @@ async def dispatch(engine, case_id=None, limit=20):
         pending = (await session.execute(text("""SELECT r.case_id FROM ops.routing_outbox r
             LEFT JOIN ops.verification v ON v.task_id=r.task_id
             JOIN ops.case c ON c.id=r.case_id
-            WHERE r.task_state='TASK_STATE_COMPLETED' AND v.task_id IS NULL AND c.status NOT IN ('verification_blocked','awaiting_documentation','awaiting_remittance','no_action_needed','needs_manual_review')
+            WHERE r.task_state='TASK_STATE_COMPLETED' AND v.task_id IS NULL AND c.status NOT IN ('verification_blocked','awaiting_documentation','awaiting_remittance','no_action_needed','needs_manual_review','denial_accepted')
             AND (CAST(:case_id AS text) IS NULL OR r.case_id=:case_id) ORDER BY r.id LIMIT :limit"""),
             {"case_id": case_id, "limit": limit})).scalars().all()
-        for pending_id in pending:
+
+    # Each verification waits on a model review, so several run at once to keep cases moving.
+    slots = asyncio.Semaphore(6)
+
+    async def finish(pending_id):
+        async with slots, async_sessionmaker(engine)() as session:
             try:
                 await verify_case(session, pending_id)
                 await session.commit()
@@ -131,13 +138,15 @@ async def dispatch(engine, case_id=None, limit=20):
                     # Verification agents are restarting or busy: leave the case as is and retry next cycle.
                     print(json.dumps({"event": "verification_deferred", "case_id": pending_id,
                                       "reason": str(exc.detail)}), flush=True)
-                    continue
+                    return
                 # Do not let a completed but invalid artifact starve other reviews.
                 await session.execute(text("UPDATE ops.case SET status='verification_blocked' WHERE id=:id"),
                                       {"id": pending_id})
                 await session.execute(text("UPDATE ops.routing_outbox SET last_error=:error WHERE case_id=:id"),
                                       {"id": pending_id, "error": str(exc.detail)})
                 await session.commit()
+
+    await asyncio.gather(*(finish(pending_id) for pending_id in pending))
     return count
 
 
