@@ -1,7 +1,6 @@
 """Dashboard projections over the shared PostgreSQL claims and review tables."""
 import os
 import json
-import hmac
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -24,13 +23,15 @@ def cents(value):
 STAGES = {
     'queued': ('queued', 'Queued'),
     'investigating': ('investigating', 'Investigating'), 'proposed': ('investigating', 'Verifying'),
-    'needs_review': ('awaiting_approval', 'Awaiting approval'), 'pending': ('awaiting_approval', 'Awaiting approval'),
-    'needs_manager': ('awaiting_approval', 'Awaiting manager'), 'approved': ('awaiting_approval', 'Approved, not submitted'),
     'paid': ('paid', 'Paid'), 'closed': ('closed', 'Closed, nothing recovered'),
-    'rejected': ('rejected', 'Rejected'), 'verification_rejected': ('rejected', 'Verification rejected'),
+    'rejected': ('rejected', 'Rejected'), 'verification_rejected': ('rejected', 'Not submitted'),
+    # Statuses left in older databases by the former approval step.
+    'needs_review': ('rejected', 'Not submitted'), 'pending': ('rejected', 'Not submitted'),
+    'needs_manager': ('rejected', 'Not submitted'), 'approved': ('rejected', 'Not submitted'),
     'verification_blocked': ('blocked', 'Blocked'), 'failed': ('blocked', 'Investigation failed'),
     'awaiting_documentation': ('waiting', 'Awaiting documentation'), 'awaiting_remittance': ('waiting', 'Awaiting remittance'),
-    'needs_manual_review': ('manual', 'Manual review'), 'no_action_needed': ('no_action', 'No action needed'),
+    'needs_manual_review': ('closed', 'Closed, denial accepted'),
+    'denial_accepted': ('closed', 'Closed, denial accepted'), 'no_action_needed': ('no_action', 'No action needed'),
 }
 
 
@@ -51,7 +52,7 @@ def projection(case, claim, screening):
 @router.get('/cases')
 async def cases(session: Session, payer: str = '', priority: str = '', cursor: str = '',
                 page: int | None = Query(None, ge=1),
-                sort: str = Query('priority', pattern='^(priority|risk)$'), limit: int = Query(25, ge=1, le=200),
+                sort: str = Query('priority', pattern='^(priority|risk|latest)$'), limit: int = Query(25, ge=1, le=200),
                 cpt: str = '', carc: str = '', reason: str = '', routing: str = '', stage: str = '',
                 min_cents: int | None = None, max_cents: int | None = None, due_by: date | None = None):
     query = select(Case, Claim, ScreenResult, RoutingOutbox).join(Claim, Claim.id == Case.claim_id).join(
@@ -97,12 +98,15 @@ async def cases(session: Session, payer: str = '', priority: str = '', cursor: s
     total_pages = (total + limit - 1) // limit
     current_page = min(page or 1, max(1, total_pages))
     from sqlalchemy import tuple_
-    ordering = (Case.priority, -Case.score, Case.id) if sort == 'priority' else (-Case.dollars_at_risk, Case.id)
+    orderings = {'priority': (Case.priority, -Case.score, Case.id), 'risk': (-Case.dollars_at_risk, Case.id),
+                 'latest': (-func.extract('epoch', Case.created_at), Case.id)}
+    ordering = orderings[sort]
     if cursor:
         previous = await session.get(Case, cursor)
         if not previous:
             raise HTTPException(422, 'Invalid cursor')
-        values = (previous.priority, -previous.score, previous.id) if sort == 'priority' else (-previous.dollars_at_risk, previous.id)
+        values = {'priority': (previous.priority, -previous.score, previous.id), 'risk': (-previous.dollars_at_risk, previous.id),
+                  'latest': (-Decimal(str(previous.created_at.timestamp())), previous.id)}[sort]
         query = query.where(tuple_(*ordering) > values)
     if page is not None:
         query = query.offset((current_page - 1) * limit)
@@ -189,20 +193,13 @@ async def overview(session: Session):
             'recovered_cents': recovered}
 
 
-def person_reason(reason):
-    """Short label for why a case stopped for a person, from the recorded routing reason."""
-    from app.auto_approval import limit_usd
-    if 'above' in reason:
-        return f'Above the ${limit_usd():,.0f} limit'
-    if 'sample' in reason:
-        return 'Quality sample'
+def held_reason(reason):
+    """Short label for why the checks held a case back, from the recorded routing reason."""
     if 'window' in reason:
         return 'Filing window closed'
     if 'verification' in reason:
-        return 'Model review flagged it'
-    if 'switched off' in reason:
-        return 'Automatic submission is off'
-    return 'Needs sign-off'
+        return 'Failed verification'
+    return 'Could not be verified'
 
 
 @router.get('/insights')
@@ -224,7 +221,7 @@ async def insights(session: Session):
     last_week = sum(r['recovered'] for r in decisions if week_ago - timedelta(days=7) <= aware(r['created_at']) < week_ago)
     expiring = (await session.execute(text("""SELECT COALESCE(SUM(c.dollars_at_risk),0) AS dollars, count(*) AS cases
         FROM ops.case c JOIN core.claim cl ON cl.id=c.claim_id
-        WHERE c.status NOT IN ('closed','rejected','no_action_needed')
+        WHERE c.status NOT IN ('closed','rejected','no_action_needed','verification_rejected','denial_accepted')
           AND cl.payload->>'filing_deadline' <= :by"""),
         {'by': (date.today() + timedelta(days=7)).isoformat()})).mappings().one()
     attention = (await session.execute(text("""SELECT c.id, c.dollars_at_risk, cl.payer_id, cl.payload,
@@ -232,40 +229,29 @@ async def insights(session: Session):
         FROM ops.case c JOIN core.claim cl ON cl.id=c.claim_id
         JOIN ops.screen_result s ON s.claim_id=cl.id
         LEFT JOIN ops.verification v ON v.case_id=c.id
-        WHERE c.status IN ('needs_review','pending','needs_manager','approved')
+        WHERE c.status IN ('verification_rejected','verification_blocked')
         ORDER BY cl.payload->>'filing_deadline' NULLS LAST, c.dollars_at_risk DESC LIMIT 8"""))).mappings().all()
-    needs_you = []
+    held = []
     for row in attention:
         payload = row['payload'] or {}
         findings = row['findings'] or []
         first = findings[0] if findings else {}
         lines = {line.get('id'): line for line in payload.get('lines', [])}
         line = lines.get(first.get('line_id')) or next(iter(lines.values()), {})
-        needs_you.append({'case_id': row['id'], 'payer': row['payer_id'], 'reason': first.get('rule'),
-                          'cpt': line.get('cpt'), 'why': person_reason(row['why'] or ''),
+        held.append({'case_id': row['id'], 'payer': row['payer_id'], 'reason': first.get('rule'),
+                          'cpt': line.get('cpt'), 'why': held_reason(row['why'] or ''),
                           'deadline': payload.get('filing_deadline'), 'cents': cents(row['dollars_at_risk'])})
     payers = (await session.execute(text("""SELECT cl.payer_id, COALESCE(SUM(c.dollars_at_risk), 0) AS dollars, count(*) AS cases
         FROM ops.case c JOIN core.claim cl ON cl.id=c.claim_id
-        WHERE c.status NOT IN ('closed','rejected','no_action_needed') GROUP BY 1 ORDER BY 2 DESC"""))).mappings().all()
+        WHERE c.status NOT IN ('closed','rejected','no_action_needed','verification_rejected','denial_accepted') GROUP BY 1 ORDER BY 2 DESC"""))).mappings().all()
     reasons = (await session.execute(text("""SELECT f->>'rule' AS rule, count(DISTINCT c.id) AS cases
         FROM ops.case c JOIN ops.screen_result s ON s.claim_id=c.claim_id, jsonb_array_elements(s.findings) f
-        WHERE c.status NOT IN ('closed','rejected','no_action_needed') GROUP BY 1 ORDER BY 2 DESC LIMIT 5"""))).mappings().all()
-    from app.auto_approval import limit_usd
-    waiting = {}
-    for row in (await session.execute(text("""SELECT v.payload->'routing'->>'reason' AS reason, count(*) AS n
-            FROM ops.case c LEFT JOIN ops.verification v ON v.case_id=c.id
-            WHERE c.status IN ('needs_review','pending','needs_manager','approved') GROUP BY 1"""))).mappings():
-        reason = row['reason'] or ''
-        label = (f'Above the ${limit_usd():,.0f} limit' if 'above' in reason else 'Random quality sample' if 'sample' in reason
-                 else 'Filing window closed' if 'window' in reason else 'Flagged by model review' if 'verification' in reason
-                 else 'Verified before automatic approval')
-        waiting[label] = waiting.get(label, 0) + row['n']
-    return {'waiting_reasons': [{'label': k, 'cases': v} for k, v in sorted(waiting.items(), key=lambda item: -item[1])],
-            'recovered_series': series[::step] + (series[-1:] if (len(series) - 1) % step else []),
+        WHERE c.status NOT IN ('closed','rejected','no_action_needed','verification_rejected','denial_accepted') GROUP BY 1 ORDER BY 2 DESC LIMIT 5"""))).mappings().all()
+    return {'recovered_series': series[::step] + (series[-1:] if (len(series) - 1) % step else []),
             'decisions': len(decisions), 'wins': wins, 'automatic': sum(row['analyst'] == 'auto-approval' for row in decisions),
             'expiring': {'cents': cents(expiring['dollars']), 'cases': expiring['cases']},
             'week': {'cents': this_week, 'previous_cents': last_week},
-            'needs_you': needs_you,
+            'held': held,
             'recent': [{'case_id': r['case_id'], 'payer': r['payer_id'], 'outcome': r['outcome'], 'recovered_cents': r['recovered'],
                         'at': r['created_at'], 'automatic': r['analyst'] == 'auto-approval'} for r in decisions[-5:][::-1]],
             'by_payer': [{'payer': r['payer_id'], 'cents': cents(r['dollars']), 'cases': r['cases']} for r in payers],
@@ -306,7 +292,7 @@ ROLES = {
     'evidence': ('Investigator', 'Finds and cites supporting documents; flags missing records'),
     'validator': ('Verifier', 'Independent recomputation, citation and policy checks; issues the final verdict'),
     'critic': ('Verifier', 'Adversarial review; hands its concerns to the Validator to test'),
-    'learning': ('Learning', 'Lessons and instruction patches (not yet wired up)'),
+    'learning': ('Learning', 'Writes a lesson from every held-back proposal'),
 }
 _history = {}
 
@@ -357,9 +343,29 @@ async def reviews(session: Session):
 
 @router.get('/learning')
 async def learning(session: Session):
-    versions = (await session.execute(text('SELECT agent,version,run_id FROM ops.instruction_version ORDER BY agent,version DESC'))).mappings().all()
-    benchmarks = (await session.execute(text('SELECT run_id,payload FROM ops.learning_benchmark ORDER BY run_id LIMIT 100'))).mappings().all()
-    return {'instructions': [dict(r) for r in versions], 'benchmarks': [dict(r) for r in benchmarks]}
+    """Lessons, how often each was recalled by later work, and each agent's current learned rules."""
+    from app.api.verification import active_instructions
+    lessons = (await session.execute(text("""SELECT l.id,l.agent,l.payer_id,l.cpt,l.check_name,l.lesson,l.instruction,
+        l.model,COUNT(s.task_id) AS seen,(ARRAY_AGG(s.case_id ORDER BY s.created_at))[1] AS case_id
+        FROM ops.lesson l LEFT JOIN ops.lesson_source s ON s.lesson_id=l.id
+        GROUP BY l.id ORDER BY l.created_at DESC LIMIT 100"""))).mappings().all()
+    # A task "recalled" a lesson when its id is recorded on the task or on one of its findings.
+    recalled = dict((await session.execute(text("""SELECT memory_id, COUNT(DISTINCT case_id) FROM (
+        SELECT o.case_id, m AS memory_id FROM ops.routing_outbox o
+          CROSS JOIN LATERAL jsonb_array_elements_text(
+            COALESCE(o.task_snapshot->'metadata'->'memory_ids','[]'::jsonb)) m
+        UNION ALL
+        SELECT o.case_id, m FROM ops.routing_outbox o
+          CROSS JOIN LATERAL jsonb_array_elements(
+            COALESCE(o.task_snapshot#>'{artifacts,0,parts,0,data,findings}','[]'::jsonb)) f
+          CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(f->'memory_ids','[]'::jsonb)) m
+        ) used WHERE memory_id LIKE 'LSN-%' GROUP BY memory_id"""))).all())
+    agents = []
+    for name in ('resolution', 'audit', 'evidence', 'coverage'):
+        active = await active_instructions(session, name)
+        if active and active['rules']:
+            agents.append({'agent': name, 'version': active['version'], 'rules': active['rules']})
+    return {'lessons': [{**dict(row), 'recalled': recalled.get(row['id'], 0)} for row in lessons], 'agents': agents}
 
 
 @router.get('/scoreboard')
@@ -383,7 +389,10 @@ async def generate_claims(body: GenerateClaims, request: Request, session: Sessi
 
     created = 0
     ids = []
-    for event in generate_extended(body.count, body.seed):
+    # One extra, because the fixed test claim (-10423) is left out.
+    for event in generate_extended(body.count + 1, body.seed):
+        if event['claim_id'].endswith('-10423'):
+            continue
         created += int(await ingest(request.app.state.engine, event, event.pop('answer_key', [])))
         # Reuse the worker's PostgreSQL screening/outbox logic synchronously so the
         # browser can show results immediately. Redis replay remains idempotent.
@@ -400,96 +409,3 @@ async def get_case_review(case_id: str, session: Session):
     rows = (await session.execute(text("SELECT id,task_id,payload,status,edited_by,analyst,approved_by,note,version FROM ops.proposal_review WHERE case_id=:id ORDER BY created_at"), {"id":case_id})).mappings().all()
     payer = (await session.execute(text("SELECT proposal_id,payload FROM ops.payer_decision WHERE case_id=:id"), {"id":case_id})).mappings().first()
     return {"proposals":[dict(r) for r in rows],"payer_decision":dict(payer) if payer else None}
-
-
-@router.post('/cases/{case_id}/review')
-async def review_case(case_id: str, body: dict, request: Request, session: Session):
-    """Analyst/manager review. No action reaches the payer simulator before approval."""
-    token = request.headers.get("authorization", "").removeprefix("Bearer ")
-    matches = [role for role in ("analyst", "manager", "editor")
-               if os.getenv("CLAIMFORGE_DEMO_" + role.upper())
-               and hmac.compare_digest(token, os.environ["CLAIMFORGE_DEMO_" + role.upper()])]
-    if len(matches) != 1:
-        raise HTTPException(403, "A configured reviewer credential is required")
-    role = matches[0]
-    actor = "demo-" + role
-    if role == "editor" and body.get("action") not in {"edit", "create"}:
-        raise HTTPException(403, "Editor cannot approve or submit")
-    case = await session.scalar(select(Case).where(Case.id == case_id).with_for_update())
-    if not case:
-        raise HTTPException(404,"Case not found")
-    outbox = await session.scalar(select(RoutingOutbox).where(RoutingOutbox.case_id==case_id))
-    if not outbox or outbox.task_state != "TASK_STATE_COMPLETED":
-        raise HTTPException(409,"Investigation must finish before review")
-    from app.api.verification import verify_case
-    from verification_learning.persistence import append_audit
-    verified = await verify_case(session, case_id)
-    if not verified.get("reviews") or any(r["verification"]["verdict"] == "rejected" for r in verified["reviews"]):
-        raise HTTPException(409, "Rejected verification must be corrected before approval")
-    snapshot = outbox.task_snapshot or {}
-    artifacts = snapshot.get("artifacts",[])
-    artifact_map = {a.get("name"):a.get("parts",[{}])[0].get("data",{}) for a in artifacts if isinstance(a,dict)}
-    result = artifact_map.get("claim-investigation-result",{})
-    plan = artifact_map.get("claim-resolution-plan",{})
-    proposal_payload = {"investigation":result,"plan":plan}
-    proposal_id = f"PROP-{case_id}"
-    action=body.get("action")
-    if action == "create":
-        await session.execute(text("""INSERT INTO ops.proposal_review(id,case_id,task_id,payload,status)
-          VALUES(:id,:case,:task,CAST(:payload AS jsonb),'pending') ON CONFLICT(id) DO NOTHING"""),
-          {"id":proposal_id,"case":case_id,"task":outbox.task_id,"payload":json.dumps(proposal_payload)})
-        await session.commit()
-        return {"proposal_id":proposal_id,"status":"pending"}
-    proposal=(await session.execute(text("SELECT * FROM ops.proposal_review WHERE id=:id FOR UPDATE"),{"id":proposal_id})).mappings().first()
-    if not proposal: raise HTTPException(404,"Proposal not found")
-    if proposal["task_id"] != outbox.task_id:
-        raise HTTPException(409, "Investigation changed; refresh the proposal")
-    if proposal["status"] in {"rejected", "closed"}:
-        raise HTTPException(409, "Review is already closed")
-    if body.get("version") != proposal["version"]:
-        raise HTTPException(409, "Review changed; refresh before deciding")
-    note=str(body.get("note") or "").strip()
-    if len(note)>2000:
-        raise HTTPException(422,"Review note is too long")
-    if action in {"edit","reject"} and not note: raise HTTPException(422,"A note is required")
-    if action=="edit":
-        if proposal["status"] not in {"pending","needs_manager","approved"}:
-            raise HTTPException(409,"Proposal cannot be edited in this state")
-        if role!="editor": raise HTTPException(403,"Use the independent editor role to revise the proposal")
-        await session.execute(text("UPDATE ops.proposal_review SET status='pending',analyst=NULL,approved_by=NULL,edited_by=:actor,note=:note,version=version+1,updated_at=now() WHERE id=:id"),{"actor":actor,"note":note,"id":proposal_id})
-    elif action=="reject":
-        await session.execute(text("UPDATE ops.proposal_review SET status='rejected',note=:note,version=version+1,updated_at=now() WHERE id=:id"),{"note":note,"id":proposal_id})
-    elif action=="approve":
-        if role=="analyst" and proposal["status"]=="pending":
-            if proposal["edited_by"]==actor or (proposal["edited_by"] and proposal["analyst"]==actor): raise HTTPException(403,"Editor cannot approve")
-            status="needs_manager" if sum(Decimal(str(r["proposal"]["expected_recovery_usd"])) for r in verified["reviews"]) > Decimal("5000") else "approved"
-            await session.execute(text("UPDATE ops.proposal_review SET analyst=:actor,status=:status,version=version+1,updated_at=now() WHERE id=:id"),{"actor":actor,"status":status,"id":proposal_id})
-        elif role=="manager" and proposal["status"]=="needs_manager" and actor not in {proposal["analyst"],proposal["edited_by"]}:
-            await session.execute(text("UPDATE ops.proposal_review SET approved_by=:actor,status='approved',version=version+1,updated_at=now() WHERE id=:id"),{"actor":actor,"id":proposal_id})
-        else: raise HTTPException(403,"Manager approval is not currently required")
-    elif action=="submit" and proposal["status"]=="approved":
-        pass
-    else: raise HTTPException(422,"Unknown review action")
-    await session.execute(text("INSERT INTO ops.review_event(proposal_id,actor,action,note) VALUES(:id,:actor,:action,:note)"),{"id":proposal_id,"actor":actor,"action":action,"note":note})
-    current=(await session.execute(text("SELECT status FROM ops.proposal_review WHERE id=:id"),{"id":proposal_id})).scalar_one()
-    if action=="submit" and current=="approved":
-        # Deterministic fixture outcome from hidden labels: only answer-key eligible
-        # findings recover; clean cases and decoys do not create money.
-        from app.demo_evaluation import payer_recovery
-        claim = await session.get(Claim, case.claim_id)
-        deadline = claim.payload.get("filing_deadline")
-        if deadline and deadline < claim.payload.get("as_of", date.today().isoformat()):
-            raise HTTPException(409, "The filing window has closed on the demo clock")
-        expected = await payer_recovery(session, case.claim_id, verified['reviews'])
-        outcome={"outcome":"overturned" if expected>0 else "upheld","recovered_cents":cents(expected),"synthetic":True}
-        await session.execute(text("INSERT INTO ops.payer_decision(proposal_id,case_id,payload) VALUES(:id,:case,CAST(:payload AS jsonb)) ON CONFLICT(proposal_id) DO NOTHING"),{"id":proposal_id,"case":case_id,"payload":json.dumps(outcome)})
-        case.status="closed"
-        current="closed"
-        await session.execute(text("UPDATE ops.proposal_review SET status='closed' WHERE id=:id"), {"id":proposal_id})
-    await append_audit(session, case_id, f"review:{proposal_id}:{proposal['version']}:{action}",
-                       {"actor": actor, "action": action, "status": current, "note": note})
-    if current != "closed":
-        case.status = current
-    await session.commit()
-    print(json.dumps({"event":"payer_decision_recorded" if current=="closed" else "review_decision_recorded","case_id":case_id,"status":current}), flush=True)
-    return {"proposal_id":proposal_id,"status":current}

@@ -6,13 +6,13 @@
 - The core idea does not change: a multi-agent system that monitors lab insurance claims, finds reimbursement issues, investigates them, prepares resolutions, and learns from verified outcomes. The customer is the lab or its billing company, and the value shown to them is money recovered.
 
 ## Agreed product decisions (post-PRD)
-- Route approvals by exception: clean, verified, low-value proposals are submitted automatically; failed checks, Critic concerns, high-value cases, write-offs and a random sample go to a person.
+- No human approval: every verified proposal is submitted automatically at any amount; proposals that fail verification are closed and never sent.
 - Platform structure: Home (money recovered funnel), Cases (stage tabs), Agents (with a Learning tab), Performance, and Demo tools; all case detail lives on the case page in tabs.
 - Each page answers one question and should fit one screen; no duplicated information across pages.
 - UI work happens on the rishi-dev branch.
 
 ## How the agreed decisions are implemented
-- Approval by exception lives in app/auto_approval.py and is tuned with CLAIMFORGE_AUTO_SUBMIT, CLAIMFORGE_AUTO_SUBMIT_MAX_USD and CLAIMFORGE_AUTO_SUBMIT_SAMPLE.
+- Automatic submission lives in app/auto_approval.py.
 - The Validator's model review lives in common/model_review.py and needs ANTHROPIC_API_KEY in .env; without it no case is ever verified, so nothing is auto-submitted.
 - UI animation uses GSAP through the helpers in web/app/motion.tsx. Do not put a CSS transition on transform for an element GSAP moves.
 - Fonts are self-hosted through the @fontsource-variable packages; do not switch back to next/font/google, which fails without network access.

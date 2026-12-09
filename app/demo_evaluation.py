@@ -12,7 +12,7 @@ OUTBOUND = {'appeal', 'corrected_claim', 'payment_dispute', 'bill_secondary'}
 ALTERNATE = {'S-01': {'appeal', 'corrected_claim'}, 'S-04': {'corrected_claim', 'appeal'}}
 QUIET = {'accept_denial', 'no_action'}
 # Case statuses where the agents correctly declined to propose any outbound action.
-NO_PROPOSAL_STATUSES = {'no_action_needed', 'awaiting_remittance', 'needs_manual_review'}
+NO_PROPOSAL_STATUSES = {'no_action_needed', 'awaiting_remittance', 'needs_manual_review', 'denial_accepted'}
 
 
 def acceptable(label, action):

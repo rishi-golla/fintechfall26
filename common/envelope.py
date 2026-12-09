@@ -122,6 +122,7 @@ class ResultArtifact(Contract):
     critique: dict | None = None
     verification: dict | None = None
     concern_checks: list[dict] = Field(default_factory=list)
+    lesson: dict | None = None
 
 
 class VerificationCheck(Contract):

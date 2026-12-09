@@ -10,7 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from common.envelope import TaskError
-from common.model_review import review_reasoning
+from common.model_review import configured, review_reasoning
 from common.runtime import ClaimAgent
 from verification_learning.integrity_platform import (
     Concern,
@@ -63,12 +63,16 @@ class ValidatorAgent(ClaimAgent):
             as_of = date.fromisoformat(subject["as_of"])
             checked = [check for check in Validator().verify(proposal, findings, sources, as_of=as_of).checks
                        if check.severity == "hard"]
-            review = await run.step("model-review:v2", lambda: review_reasoning(self.http, proposal, findings, sources, checked))
+            # Only the findings behind this proposal: other lines have their own proposal and review.
+            own = [finding for finding in findings if finding.finding_id in proposal.finding_ids]
+            review = await run.step("model-review:v3", lambda: review_reasoning(self.http, proposal, own, sources, checked))
         verification = Validator().verify(proposal, findings, sources, as_of=date.fromisoformat(subject["as_of"]),
                                           concerns=concerns,
                                           model_review=(lambda *_: review["supported"]) if review else None)
         data = plain(asdict(verification))
         data["model_review"] = review
+        # A configured reviewer that gave no answer is a fault to retry, not an objection.
+        data["model_review_unanswered"] = env.task_type == "verify_proposal" and configured() and review is None
         if env.task_type == "verify_concerns":
             upheld = [c for c in data["concerns_checked"] if c["upheld"]]
             outcome = "concerns_found" if upheld or data["unresolved_concerns"] else "no_concerns"

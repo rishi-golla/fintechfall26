@@ -56,11 +56,6 @@ pre { overflow: auto; font-size: 12px; background: var(--glass); border-radius: 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 0 28px; }
 .top p { margin-top: 3px; }
 .top h1 { overflow-wrap: anywhere; }
-.role-menu { position: relative; }
-.user { width: 100%; justify-content: flex-start; gap: 10px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .6); border: 1px solid var(--glass-line); text-align: left; white-space: normal; }
-.user i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #5468d4, #8ea0ff); color: #fff; font: 700 12px var(--display); font-style: normal; }
-.user span { font-weight: 600; font-size: 13px; line-height: 1.25; }
-.user small { display: block; font-weight: 400; color: var(--muted); }
 .menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 10; min-width: 200px; padding: 8px; border-radius: 16px; background: #f6f8ff; border: 1px solid #fff; box-shadow: 0 12px 30px rgba(60, 80, 180, .22); }
 .menu p { padding: 6px 12px 8px; font-size: 12px; font-weight: 600; }
 .menu button { width: 100%; justify-content: space-between; border: 0; border-radius: 10px; background: none; padding-inline: 12px; }
@@ -108,7 +103,6 @@ label :is(select, input, textarea) { font-size: 15px; color: var(--ink); }
 .status-banner.wide { grid-column: 1 / -1; }
 .split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
 .split .doc { padding: 9px 14px; min-height: 0; margin-top: 6px; }
-.split .record { margin-top: 0; }
 
 /* Home fills the window: the needs-you table takes whatever height is left. */
 .fill { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; min-height: calc(100dvh - 64px - 16px); align-content: start; }
@@ -235,29 +229,6 @@ form.stack { justify-items: start; }
 form.stack label { width: min(100%, 320px); }
 
 /* Evidence documents keep a paper look so they read as source records */
-.record { margin-top: 12px; background: #fff; color: #1d2130; border: 1px solid #d5daee; border-top: 6px solid #6a7391; border-radius: 12px; padding: 16px; box-shadow: 0 6px 18px rgba(70, 90, 190, .12); }
-.record h3 { margin: 10px 0 8px; font: 700 14px var(--font-body), sans-serif; letter-spacing: .04em; }
-.record-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; border-bottom: 1px solid #e1e5f3; padding-bottom: 9px; }
-.record-head div { display: flex; flex-direction: column; }
-.record-head small { color: #5d6482; }
-.record-stamp { font: 700 10px var(--font-body), sans-serif; letter-spacing: .14em; border: 1px solid #8a90a8; color: #5d6482; padding: 2px 6px; border-radius: 4px; transform: rotate(-3deg); }
-.record-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
-.record-grid div { border: 1px solid #e1e5f3; border-radius: 8px; padding: 6px 8px; background: #f7f8fe; }
-.record-grid dt { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #5d6482; }
-.record-grid dd { margin: 2px 0 0; overflow-wrap: anywhere; font-weight: 600; }
-.record-grid .cited { background: #fff1cf; border-color: #f0cf85; }
-.record-table { margin: 8px 0; font-size: 13px; border-spacing: 0; }
-.record-table th, .record-table td { border: 0; border-bottom: 1px solid #e1e5f3; border-radius: 0 !important; padding: 5px 6px; background: none !important; font-size: 13px; color: #1d2130; }
-.record-note { margin: 6px 0; color: #464c5c; font-size: 13px; }
-.record footer { font-size: 10px; color: #5d6482; border-top: 1px solid #e1e5f3; margin-top: 10px; padding-top: 8px; overflow-wrap: anywhere; }
-.record-claim_form { border-top-color: #1d6ff2; }
-.record-remittance { border-top-color: #6aab35; }
-.record-authorization { border-top-color: #f5a53b; }
-.record-requisition { border-top-color: #7b61ff; }
-.record-contract { border-top-color: #3b4cc0; }
-.record-approved { display: inline-flex; gap: 6px; align-items: center; color: #14602a; background: #cdeed6; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
-.record-paid { font: 600 22px var(--display); color: #14602a; }
-.record-paid.zero { color: #96281a; }
 
 /* Agents */
 .agent-head { display: flex; justify-content: space-between; align-items: center; }

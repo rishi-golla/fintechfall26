@@ -92,9 +92,9 @@ export function renderClaimForm(index:number,data:ClaimFormData){
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${template.name}</title><style>${base}${template.css}</style></head><body><div class="page">${template.body(escape(data) as ClaimFormData)}</div></body></html>`;
 }
 
-// Random, but never the same layout twice in a row.
-export function nextTemplate(previous:number|null,random=Math.random){
-  if(previous===null||previous<0||previous>=templates.length) return Math.floor(random()*templates.length);
-  const pick=Math.floor(random()*(templates.length-1));
-  return pick>=previous?pick+1:pick;
+// Layouts vary between claims, but one claim always prints on the same one.
+export function templateFor(claimId:string){
+  let hash=0;
+  for(const character of claimId) hash=(hash*31+character.charCodeAt(0))>>>0;
+  return hash%templates.length;
 }

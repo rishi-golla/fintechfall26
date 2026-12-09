@@ -337,7 +337,9 @@ async def recompute(session: Session, claim: Scoped, claim_line_id: str):
 @router.get("/tools/duplicates")
 async def duplicates(session: Session, claim: Scoped, claim_line_id: str):
     line = line_scope(claim, claim_line_id)
-    return {"duplicate": line.duplicate, **(sourced(await remit_doc(session, claim, line)) if line.duplicate else {})}
+    if not line.duplicate:
+        return {"duplicate": False}
+    return {"duplicate": True, **sourced(await remit_doc(session, claim, line), await record_doc(session, claim))}
 
 
 @router.get("/tools/ncci-ptp")
@@ -356,7 +358,7 @@ async def mue(session: Session, claim: Scoped, cpt: str, units: int):
     if not matching:
         raise HTTPException(404, "Procedure not found")
     exceeded = units > min(x.mue_limit for x in matching)
-    rows = [await remit_doc(session, claim, x) for x in matching] if exceeded else []
+    rows = ([await remit_doc(session, claim, x) for x in matching] + [await record_doc(session, claim)]) if exceeded else []
     return {"exceeded": exceeded, "policy_refs": await policy_refs(session, claim) if exceeded else [],
             "synthetic": True, **sourced(*rows)}
 

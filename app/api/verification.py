@@ -5,17 +5,20 @@ import os
 from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select, text
 
 from app import auto_approval
 from app.api.claims import Session
+from app.learning import learned_rules
 from app.models.claims import Case, Claim, Document, RoutingOutbox
+from app.requeue import requeue_case
 from app.schemas.claims import ClaimPayload
 from common.review_client import MeshUnavailable
 from verification_learning.integrity_platform import Finding, Proposal, canonical_json, review_proposal
-from verification_learning.persistence import append_audit, audit_status
+from verification_learning.persistence import AGENTS, append_audit, audit_status
 
 router = APIRouter()
 
@@ -128,6 +131,12 @@ async def review_result_mesh(result, claim, documents, proposals, case_id):
     return package(reviews, sources)
 
 
+def only_unanswered(reviews):
+    """True when the only thing stopping submission is that the model reviewer did not answer."""
+    held = [r['verification'] for r in reviews if r['verification']['verdict'] != 'verified']
+    return bool(held) and all(v['verdict'] == 'needs_review' and v.get('model_review_unanswered') for v in held)
+
+
 async def verify_case(session, case_id):
     case = await session.scalar(select(Case).where(Case.id == case_id).with_for_update())
     if not case:
@@ -163,7 +172,7 @@ async def verify_case(session, case_id):
             elif actions == {'escalate'} and not any(x.paid == 0 and x.carc for x in claim.lines):
                 status, reason = 'no_action_needed', 'Investigators found no recoverable issue.'
             else:
-                status, reason = 'needs_manual_review', 'No recovery is supported; a person should confirm accepting the denial.'
+                status, reason = 'denial_accepted', 'No recovery is supported, so the denial was accepted.'
             case.status = status
             route.last_error = reason
             await append_audit(session, case_id, 'no-findings:' + route.task_id,
@@ -180,22 +189,27 @@ async def verify_case(session, case_id):
         raise HTTPException(409, f"Investigation is not reviewable: {exc}") from exc
     payload.update(case_id=case_id, task_id=route.task_id, investigation_hash=digest(snapshot))
     verdicts = [r['verification']['verdict'] for r in payload['reviews']]
-    case.status = 'verification_rejected' if 'rejected' in verdicts else 'needs_review'
-    automatic, reason = auto_approval.route(case_id, case.dollars_at_risk, payload['reviews'],
-                                            (await session.get(Claim, case.claim_id)).payload)
+    automatic, reason = auto_approval.route(payload['reviews'], (await session.get(Claim, case.claim_id)).payload)
+    # Submitting closes the case below; everything else ends here and is never sent.
+    case.status = 'verification_rejected'
     payload['routing'] = {'automatic': automatic, 'reason': reason}
     await session.execute(text('''INSERT INTO ops.verification(task_id,case_id,payload,content_hash)
         VALUES (:id,:case,CAST(:payload AS jsonb),:hash)'''),
         {"id": route.task_id, "case": case_id, "payload": canonical_json(payload), "hash": digest(payload)})
     await append_audit(session, case_id, 'verification:' + route.task_id,
                        {'task_id': route.task_id, 'content_hash': digest(payload), 'verdicts': verdicts})
-    if 'rejected' not in verdicts:
+    if automatic:
         review_payload = {"investigation": result, "plan": {"proposals": [r['proposal'] for r in payload['reviews']]}}
         await session.execute(text("""INSERT INTO ops.proposal_review(id,case_id,task_id,payload,status)
             VALUES(:id,:case,:task,CAST(:payload AS jsonb),'pending') ON CONFLICT(id) DO NOTHING"""),
             {"id":"PROP-"+case_id,"case":case_id,"task":route.task_id,"payload":canonical_json(review_payload)})
-        if automatic:
-            await auto_approval.submit(session, case, "PROP-"+case_id, payload['reviews'], reason)
+        await auto_approval.submit(session, case, "PROP-"+case_id, payload['reviews'], reason)
+    elif only_unanswered(payload['reviews']):
+        await session.flush()
+        try:
+            await requeue_case(session, case_id)
+        except ValueError:
+            pass  # retry limit reached: the case stays unsent
     return payload
 
 
@@ -218,9 +232,13 @@ async def get_verification(case_id: str, session: Session):
 @router.get('/learning/memory')
 async def memories(session: Session, agent: str, payer_id: str = '', cpt: str = '',
                    carc: str = '', skill: str = '', top_k: int = 5, q: str = ''):
-    """Recall narrowly scoped tool hints from independently rejected checks only."""
+    """Recall lessons for this payer and test, plus tool hints from independently rejected checks."""
     rows = (await session.execute(text('SELECT payload, content_hash FROM ops.verification ORDER BY created_at DESC LIMIT 1000'))).mappings()
-    output = []
+    lessons = (await session.execute(text('''SELECT id,lesson FROM ops.lesson WHERE agent=:agent
+        AND payer_id=:payer AND cpt=:cpt ORDER BY created_at DESC LIMIT 5'''),
+        {'agent': agent, 'payer': payer_id, 'cpt': cpt})).mappings().all()
+    output = [{'memory_id': x['id'], 'scope': {'payer_id': payer_id, 'cpt': cpt}, 'lesson': x['lesson'],
+               'source': 'validator'} for x in lessons]
     for row in rows:
         payload = row['payload']
         if digest(payload) != row['content_hash'] or payload['sources']['payer_id'] != payer_id:
@@ -247,12 +265,27 @@ async def memories(session: Session, agent: str, payer_id: str = '', cpt: str = 
     return {'memories': list(unique.values())[:max(1, min(top_k, 20))]}
 
 
+async def active_instructions(session, agent):
+    """Published (or local) instructions with the learned rules appended; None when there is nothing to add."""
+    row = (await session.execute(text("SELECT version,instructions FROM ops.instruction_version WHERE agent=:agent ORDER BY version DESC LIMIT 1"), {'agent': agent})).mappings().first()
+    rules = await learned_rules(session, agent)
+    if not row and not rules:
+        return None
+    if row:
+        version, body = row['version'], row['instructions']
+    else:
+        body = (Path(__file__).resolve().parents[2] / 'agents' / agent / 'instructions.md').read_text()
+        version = int(body.splitlines()[0].removeprefix('# Version ').strip())
+    added = ''.join('\nLearned: ' + rule for rule in rules)
+    return {'version': str(version + len(rules)), 'instructions': body.rstrip() + added, 'rules': rules}
+
+
 @router.get('/learning/instructions/{agent}')
 async def instructions(agent: str, session: Session):
-    row = (await session.execute(text("SELECT version,instructions FROM ops.instruction_version WHERE agent=:agent ORDER BY version DESC LIMIT 1"), {'agent': agent})).mappings().first()
-    if not row:
-        raise HTTPException(404, 'No benchmark-approved publication; use versioned local instructions')
-    return {'version': str(row['version']), 'instructions': row['instructions']}
+    active = await active_instructions(session, agent) if agent in AGENTS else None
+    if not active:
+        raise HTTPException(404, 'Nothing published or learned; use versioned local instructions')
+    return {'version': active['version'], 'instructions': active['instructions']}
 
 
 @router.get('/cases/{case_id}/audit')

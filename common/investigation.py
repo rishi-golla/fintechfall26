@@ -555,13 +555,6 @@ class Resolution(ClaimAgent):
 
             await run.step("resolution_plan", save_plan)
         next_steps = list(questions)
-        denied_by_line = {item.claim_line_id: item.amount_usd for item in findings if item.kind == "improper_denial"}
-        if action == "accept_denial" and sum(denied_by_line.values()) > Decimal(1000):
-            next_steps.append("Manager approval required for high-value denial acceptance (P-003).")
-        if proposal.expected_recovery_usd > Decimal(5000) or (
-            len(grouped) > 1 and plan.expected_recovery_usd > Decimal(5000)
-        ):
-            next_steps.append("Manager approval required after analyst approval (P-003).")
         if len(grouped) > 1:
             next_steps.append("Separate line actions require coordinated independent review.")
         hashes = {}

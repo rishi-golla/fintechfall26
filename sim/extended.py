@@ -11,7 +11,7 @@ from app.claims.documents import documents
 from app.claims.world import AS_OF, corpus
 from screening.rules import REF_FIELDS
 
-VERSION = "V5"
+VERSION = "V6"
 DECOYS = {9: "D-01", 10: "D-02", 11: "D-03", 12: "D-04", 13: "S-08"}
 DECOY_CARC = {"D-01": "27", "D-02": "18", "D-03": "50", "D-04": "29", "S-08": "151"}
 DECOY_NOTE = {

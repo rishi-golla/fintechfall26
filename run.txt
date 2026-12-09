@@ -1,6 +1,7 @@
 backend:
 cd fintechfall26
 
+docker compose --profile agents down --volumes
 docker compose up --build -d
 docker compose logs --tail=100 -f backend agents
 

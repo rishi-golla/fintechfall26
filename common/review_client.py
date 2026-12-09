@@ -14,9 +14,9 @@ class MeshUnavailable(RuntimeError):
     """The verification agents could not be reached in time; the case is retried, not blocked."""
 
 
-async def run_task(http, agent, skill, case_id, claim_id, subject, key, timeout=90):
+async def run_task(http, agent, skill, case_id, claim_id, subject, key, timeout=90, sender="review_worker"):
     env = TaskEnvelope(task_type=skill, case_id=case_id, claim_id=claim_id, display_id=case_id, subject=subject)
-    meta = DelegationMeta(case_id=case_id, from_agent="review_worker", correlation_id=case_id,
+    meta = DelegationMeta(case_id=case_id, from_agent=sender, correlation_id=case_id,
                           idempotency_key=key, priority=env.priority)
     try:
         task = await send(http, agent, env, meta)
@@ -25,7 +25,7 @@ async def run_task(http, agent, skill, case_id, claim_id, subject, key, timeout=
             if time.monotonic() > deadline:
                 raise MeshUnavailable(f"{agent} did not finish {skill} in {timeout}s")
             await asyncio.sleep(.3)
-            task = await get_task(http, agent, task["id"], "review_worker")
+            task = await get_task(http, agent, task["id"], sender)
     except (httpx.HTTPError, ValueError) as exc:
         raise MeshUnavailable(f"{agent}: {type(exc).__name__}") from exc
     if task["status"]["state"] != "TASK_STATE_COMPLETED":

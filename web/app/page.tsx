@@ -5,7 +5,7 @@ import "./landing.css";
 const steps = [
   { title: "Find the claims worth reviewing", copy: "Filter denials and underpayments by payer, filing deadline, and dollars at risk." },
   { title: "See why a claim was flagged", copy: "Compare expected and actual payments. Open the contract and authorization evidence in the same case." },
-  { title: "Review before submission", copy: "Send the proposed appeal through analyst and manager review, then track the payer decision." },
+  { title: "Verify, then submit automatically", copy: "Independent agents check every proposal. What passes is sent to the payer, and you track the decision." },
 ];
 
 export default function LandingPage() {
@@ -23,12 +23,12 @@ export default function LandingPage() {
           <div className="landing-copy">
             <span className="landing-eyebrow">Revenue recovery for diagnostic labs</span>
             <h1 id="landing-title">Find what your<br />lab is owed.</h1>
-            <p>Investigate denied and underpaid claims, review the evidence, and see which appeals are ready to submit.</p>
+            <p>Investigate denied and underpaid claims, review the evidence, and see which appeals were submitted.</p>
             <Link className="landing-cta" href="/platform">Open workspace <ArrowRight size={18} /></Link>
           </div>
           <aside className="landing-case" aria-label="Example claim">
             <div className="landing-case-header">
-              <span>CASE-0042</span><span className="landing-case-badge">Synthetic case</span>
+              <span>CASE-0042</span><span className="landing-case-badge">Example case</span>
             </div>
             <p className="landing-case-label">Amount at risk</p>
             <p className="landing-case-value">$5,458.12</p>
@@ -48,7 +48,7 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <footer className="landing-footer"><span>ClaimForge</span><p>Demo workspace with synthetic claims.</p></footer>
+      <footer className="landing-footer"><span>ClaimForge</span><p>Claims recovery for diagnostic labs.</p></footer>
     </div>
   );
 }

@@ -47,6 +47,7 @@ class RecalledMemory(BaseModel):
     memory_id: str
     scope: MemoryScope = Field(default_factory=MemoryScope)
     tool_hint: str | None = None
+    lesson: str | None = None  # drafted by the Learning agent from check results only
 
 
 class MemoryResponse(BaseModel):
@@ -302,9 +303,12 @@ class ClaimAgent:
         active_hints = sorted({line.removeprefix("Prefer tool: ") for line in instructions.splitlines()
                                if line.startswith("Prefer tool: ")
                                and line.removeprefix("Prefer tool: ") in permitted})
+        learned = [line for line in instructions.splitlines() if line.startswith("Learned: ")]
+        learned += ["Lesson: " + item.lesson for item in memories if item.lesson]
         memory_hints = list(dict.fromkeys(item.tool_hint for item in memories if item.tool_hint in permitted))
         return {"instr_version": version, "trusted_guidance": local_instructions + "\n" + knowledge
-                + "\nActive instruction tool preferences: " + ", ".join(active_hints),
+                + "\nActive instruction tool preferences: " + ", ".join(active_hints)
+                + "".join("\n" + line for line in learned),
                 "memory_hints": memory_hints, "memory_ids": [item.memory_id for item in memories], "learning_status": status}
 
     async def handle(self, env: TaskEnvelope, meta: DelegationMeta, task_id: str,
