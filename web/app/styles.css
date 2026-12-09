@@ -44,30 +44,20 @@ pre { overflow: auto; font-size: 12px; background: var(--glass); border-radius: 
 .shell { min-height: 100vh; display: grid; grid-template-columns: 252px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100dvh; padding: 24px 16px 20px; display: flex; flex-direction: column; gap: 30px; }
 .brand { display: flex; align-items: center; gap: 10px; font: 700 20px/1 var(--display); letter-spacing: -.04em; padding: 2px 10px; }
-.brand img { height: 46px; width: auto; display: block; }
+.brand img { height: 54px; width: auto; display: block; }
 .brand:hover { text-decoration: none; }
 .sidebar nav { display: grid; gap: 4px; }
-.sidebar nav a, .side-foot a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.sidebar nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 11px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .sidebar nav a b { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
-.sidebar :is(nav a, .side-foot a):hover { background: rgba(255, 255, 255, .35); text-decoration: none; }
-.sidebar :is(nav a, .side-foot a)[aria-current] { background: rgba(255, 255, 255, .72); color: var(--ink); }
-.side-foot { margin-top: auto; display: grid; gap: 12px; }
+.sidebar nav a:hover { background: rgba(255, 255, 255, .35); text-decoration: none; }
+.sidebar nav a[aria-current] { background: rgba(255, 255, 255, .72); color: var(--ink); }
 .main-column { min-width: 0; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 0 28px; }
 .top p { margin-top: 3px; }
 .top h1 { overflow-wrap: anywhere; }
-.role-menu { position: relative; }
-.user { width: 100%; justify-content: flex-start; gap: 10px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .6); border: 1px solid var(--glass-line); text-align: left; white-space: normal; }
-.user i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #5468d4, #8ea0ff); color: #fff; font: 700 12px var(--display); font-style: normal; }
-.user span { font-weight: 600; font-size: 13px; line-height: 1.25; }
-.user small { display: block; font-weight: 400; color: var(--muted); }
-.menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 10; min-width: 200px; padding: 8px; border-radius: 16px; background: #f6f8ff; border: 1px solid #fff; box-shadow: 0 12px 30px rgba(60, 80, 180, .22); }
-.menu p { padding: 6px 12px 8px; font-size: 12px; font-weight: 600; }
-.menu button { width: 100%; justify-content: space-between; border: 0; border-radius: 10px; background: none; padding-inline: 12px; }
-.menu button:hover:not(:disabled), .menu button[aria-checked=true] { background: var(--stripe); }
 main { padding: 0 28px 16px; display: grid; gap: 14px; align-content: start; }
 
-/* Segmented control (reviewer role, case tabs) */
+/* Segmented control (case tabs, filters) */
 .segmented { position: relative; display: inline-flex; padding: 2px; border-radius: 999px; background: var(--pill); }
 .segmented .thumb { position: absolute; top: 2px; left: 0; height: 32px; width: 0; border-radius: 999px; background: #eef1ff; border: 1px solid #fff; box-shadow: 0 1px 2px rgba(60, 80, 180, .25); visibility: hidden; }
 .segmented a { position: relative; }
@@ -113,6 +103,9 @@ label :is(select, input, textarea) { font-size: 15px; color: var(--ink); }
 /* Home fills the window: the needs-you table takes whatever height is left. */
 .fill { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; min-height: calc(100dvh - 64px - 16px); align-content: start; }
 .fill .needs { display: flex; flex-direction: column; }
+.fill.spread { grid-template-rows: minmax(0, 1fr) minmax(0, 1.2fr); }
+.fill.spread .answer { justify-content: space-between; }
+.fill.spread .answer :is(.muted, .units) { margin-top: 0; }
 @media (max-width: 1100px) { .fill { min-height: 0; } }
 
 /* Home */
@@ -144,7 +137,6 @@ label :is(select, input, textarea) { font-size: 15px; color: var(--ink); }
 @media (max-width: 1100px) { .hero { flex-direction: column; align-items: stretch; gap: 18px; } }
 .rows a small { display: block; color: var(--muted); font-size: 12px; }
 .rows a > strong { white-space: nowrap; align-self: center; }
-.stack { display: grid; gap: 16px; align-content: start; min-width: 0; }
 .panel-heading, .inner { padding: 22px 24px; }
 .panel-heading { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .panel-heading + :is(.inner, .filters) { padding-top: 0; }
@@ -222,6 +214,8 @@ td small, .doc small { display: block; color: var(--muted); }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
 .panel-heading .actions { margin: 0; }
 label.inline { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; }
+label.inline.search { color: var(--muted); }
+label.inline.search input { width: 190px; border-radius: 999px; }
 .note { padding: 14px 16px; margin: 8px 0; border-radius: 12px; background: rgba(255, 255, 255, .34); }
 .note strong { font-weight: 600; }
 .note p { margin: 4px 0 0; color: var(--text); }
@@ -231,8 +225,6 @@ details summary { cursor: pointer; margin: 14px 0 8px; font-weight: 500; }
 .react-flow__node { border-radius: 12px; border: 1px solid var(--glass-line); background: #f4f6ff; color: var(--ink); font: 500 12px var(--font-body), sans-serif; box-shadow: 0 2px 6px rgba(70, 90, 190, .14); }
 .react-flow__node.busy { background: var(--pill); border-color: var(--pill-line); }
 .react-flow__edge-path { stroke: var(--accent); }
-form.stack { justify-items: start; }
-form.stack label { width: min(100%, 320px); }
 
 /* Evidence documents keep a paper look so they read as source records */
 .record { margin-top: 12px; background: #fff; color: #1d2130; border: 1px solid #d5daee; border-top: 6px solid #6a7391; border-radius: 12px; padding: 16px; box-shadow: 0 6px 18px rgba(70, 90, 190, .12); }
@@ -393,7 +385,6 @@ form.stack label { width: min(100%, 320px); }
   .sidebar { height: auto; position: static; gap: 12px; padding: 14px; }
   .sidebar nav { display: flex; overflow: auto; scrollbar-width: none; }
   .sidebar nav a { white-space: nowrap; }
-  .side-foot { display: none; }
   .brand { padding: 0 4px; }
   .split { grid-template-columns: 1fr; }
   .top, main { padding-inline: 14px; }

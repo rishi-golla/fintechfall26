@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, FileText, Filter, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileText, Filter, Search, X } from "lucide-react";
 import { ClaimFormViewer } from "./claim-forms/ClaimFormViewer";
 import { CountUp, Rise, gsap, useEntrance, useGSAP, useRise, useThumb } from "./motion";
 
@@ -43,17 +43,14 @@ export function Workspace({initialView}:{initialView:string[]}){
 }
 
 const sections = [["/platform","Home","home"],["/agents","Agents","agents"],["/claims","Cases","cases"],["/performance","Performance","performance"]] as const;
-const subtitles:Record<string,string> = {claims:"Flagged claims, grouped by who acts next",demo:"Generate synthetic claims for the demo"};
 // One solid icon set, drawn here so the sidebar does not depend on outline icons.
 const glyphs:Record<string,string> = {
   home:"M3 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm10 0a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM3 17a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm10-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z",
   cases:"M4 4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm9 0v5h5zM8 13h8v1.8H8zm0 4h6v1.8H8z",
   agents:"M12 2a3 3 0 0 1 1 5.8V10h5a2 2 0 0 1 2 2v2.2a3 3 0 1 1-2 0V12h-5v2.2a3 3 0 1 1-2 0V12H6v2.2a3 3 0 1 1-2 0V12a2 2 0 0 1 2-2h5V7.8A3 3 0 0 1 12 2z",
   performance:"M4 13h3.5v8H4zm6.2-6h3.6v14h-3.6zM16.5 3H20v18h-3.5z",
-  demo:"M9 2h6v2h-1v5.2l5.4 9A2 2 0 0 1 17.7 21H6.3a2 2 0 0 1-1.7-2.8l5.4-9V4H9z",
 };
 function Glyph({name}:{name:string}){return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={glyphs[name]}/></svg>;}
-const roles:Role[] = ["analyst","manager","editor"];
 const cap=(text:string)=>text[0].toUpperCase()+text.slice(1);
 // Queue tabs group the recorded stages by who has to act next.
 const groups = {
@@ -69,7 +66,6 @@ const useTotals=()=>useQuery({queryKey:["overview"],queryFn:()=>api<Totals>("wor
 
 function Shell({initialView}:{initialView:string[]}){
   const pathname=usePathname();
-  const [role,setRole]=useState<Role>("analyst");
   const client=useQueryClient();
   const totals=useTotals();
   useEffect(()=>{
@@ -87,7 +83,7 @@ function Shell({initialView}:{initialView:string[]}){
   if(view==="cases") tab={review:"approval",trace:"history"}[tab]??tab;
   const active=view==="cases"?"/claims":"/"+(view??"");
   const group=(view==="claims"&&id&&id in groups?id:"approval") as Group;
-  const title=view==="cases"&&id?id:view==="demo"?"Demo tools":sections.find(([url])=>url===active)?.[1];
+  const title=view==="cases"&&id?id:sections.find(([url])=>url===active)?.[1];
   const tabs:{href:string;label:string;current:boolean;count?:number}[]=
     view==="claims"?Object.entries(groups).map(([key,g])=>({href:"/claims/"+key,label:g.label,current:key===group,count:totals.data&&sumOf(totals.data.stages,g.stages)})):
     view==="cases"&&id?caseTabs.map(([key,label])=>({href:"/cases/"+id+(key&&"/"+key),label,current:(tab??"")===key})):
@@ -101,20 +97,17 @@ function Shell({initialView}:{initialView:string[]}){
       <nav aria-label="Workspace navigation">{sections.map(([url,label,icon])=>
         <Link key={url} href={url} aria-current={active===url?"page":undefined}><Glyph name={icon}/>{label}
           {url==="/claims"&&waitingCount>0&&<b aria-label={waitingCount+" waiting for approval"}>{count(waitingCount)}</b>}</Link>)}</nav>
-      <div className="side-foot"><Link href="/demo" aria-current={view==="demo"?"page":undefined}><Glyph name="demo"/>Demo tools</Link>
-        <RoleMenu role={role} setRole={setRole}/></div>
     </aside>
     <div className="main-column">
-      <header className="top"><div><h1>{title??"Page unavailable"}</h1>{subtitles[view]&&<p>{subtitles[view]}</p>}</div>
+      <header className="top"><div><h1>{title??"Page unavailable"}</h1></div>
         {tabs.length>0&&<Tabs key={view} tabs={tabs}/>}
       </header>
       <main>
         {view==="platform" && <Home/>}
         {view==="claims" && <Queue key={group} group={group}/>}
-        {view==="cases" && id && <CaseView key={id} id={id} tab={tab} role={role}/>}
+        {view==="cases" && id && <CaseView key={id} id={id} tab={tab}/>}
         {view==="agents" && (id==="learning"?<Learning/>:<Agents/>)}
         {view==="performance" && <Performance/>}
-        {view==="demo" && <Demo role={role}/>}
         {!title && <Panel><div className="inner"><p>Open the cases to return to the workspace.</p><Link className="button primary" href="/claims">Open cases</Link></div></Panel>}
       </main>
     </div>
@@ -126,18 +119,6 @@ function Tabs({tabs}:{tabs:{href:string;label:string;current:boolean;count?:numb
   useThumb(nav,tabs.map(t=>t.label+(t.current?"*":"")+(t.count??"")).join("|"));
   return <nav className="segmented" aria-label="Page sections" ref={nav}><span className="thumb" aria-hidden="true"/>{tabs.map(t=>
     <Link key={t.href} href={t.href} aria-current={t.current?"page":undefined}>{t.label}{t.count!==undefined&&<small>{count(t.count)}</small>}</Link>)}</nav>;
-}
-
-function RoleMenu({role,setRole}:{role:Role;setRole:(role:Role)=>void}){
-  const [open,setOpen]=useState(false);
-  const menu=useRef<HTMLDivElement>(null);
-  useGSAP(()=>{if(open) gsap.from(".menu",{y:8,scale:.96,autoAlpha:0,duration:.22,ease:"power2.out",transformOrigin:"bottom left"});},{scope:menu,dependencies:[open]});
-  return <div className="role-menu" ref={menu}>
-    <button className="user" aria-haspopup="menu" aria-expanded={open} title="Change the demo reviewer role" onClick={()=>setOpen(!open)}>
-      <i aria-hidden="true">{role.slice(0,2).toUpperCase()}</i><span>{cap(role)}<small>Demo reviewer</small></span></button>
-    {open&&<div className="menu" role="menu" aria-label="Demo reviewer"><p>Demo reviewer</p>{roles.map(r=>
-      <button key={r} role="menuitemradio" aria-checked={role===r} onClick={()=>{setRole(r);setOpen(false);}}>{cap(r)}{role===r&&<Check size={16}/>}</button>)}</div>}
-  </div>;
 }
 
 function Panel({children,title,action,className=""}:{children:ReactNode;title?:ReactNode;action?:ReactNode;className?:string}){
@@ -244,7 +225,7 @@ function Performance(){
   const stopped=more.waiting_reasons.filter(r=>r.label!=="Verified before automatic approval");
   const routed=more.decisions+stopped.reduce((n,r)=>n+r.cases,0), share=routed?more.automatic/routed:0;
   const steps=[["Planted in the test data",b.expected_recovery_cents,""],["Found by the agents",b.identified_cents,""],["Paid by the payer",b.recovered_cents,"green"]] as const;
-  return <div className="fill">
+  return <div className="fill spread">
     <div className="tiles three" ref={dots}>
       <Panel className="answer"><span>Does it catch the problems?</span><p className="say">Caught <b>{count(b.detected_claims)} of {count(b.planted_claims)}</b> real payment problems.</p><Units share={b.recall??0}/></Panel>
       <Panel className="answer"><span>Does it cry wolf?</span><p className="say"><b>{count(b.detected_claims)} of {count(b.flagged_claims)}</b> flags were real. The agents cleared the other {count(cleared)} themselves.</p><Units share={b.precision??0}/></Panel>
@@ -273,10 +254,14 @@ function Queue({group}:{group:Group}){
   const [more,setMore]=useState(false);
   const [page,setPage]=useState(1);
   const [pageInput,setPageInput]=useState("1");
+  const [q,setQ]=useState("");
+  const [term,setTerm]=useState("");
   const goToPage=(value:number)=>{setPage(value);setPageInput(String(value));};
-  const stages=groups[group].stages, mixed=stages.length>1;
+  // Debounce the search box so typing doesn't fire a request per keystroke.
+  useEffect(()=>{const delay=setTimeout(()=>setTerm(q.trim()),250);return ()=>clearTimeout(delay);},[q]);
+  const searching=term!=="", stages=groups[group].stages, mixed=searching||stages.length>1;
   const applied=Object.keys(advanced).length+(payer?1:0)+(priority?1:0);
-  const params=new URLSearchParams({sort,limit:"8",stage:stages.join(","),...(payer?{payer}:{}),...(priority?{priority}:{}),page:String(page),...advanced});
+  const params=new URLSearchParams({sort,limit:"8",...(searching?{q:term}:{stage:stages.join(",")}),...(payer?{payer}:{}),...(priority?{priority}:{}),page:String(page),...advanced});
   const result=useQuery({queryKey:["cases",params.toString()],staleTime:0,queryFn:()=>api<{items:Case[];next_cursor:string|null;page:number;total:number;total_pages:number}>("cases?"+params)});
   const resolvedPage=result.data?.page;
   useEffect(()=>{
@@ -284,7 +269,8 @@ function Queue({group}:{group:Group}){
   },[resolvedPage]);
   const table=useRef<HTMLDivElement>(null);
   useEntrance(table,result.data?.items.map(item=>item.case_id).join()??"",select=>{gsap.from(select("tbody tr"),{y:10,autoAlpha:0,duration:.35,ease:"power2.out",stagger:.035});});
-  return <Panel title={groups[group].label} action={<div className="actions">
+  return <Panel title={searching?"Search results":groups[group].label} action={<div className="actions">
+        <label className="inline search"><Search size={15} aria-hidden="true"/><input type="search" aria-label="Search cases by ID" placeholder="Case or claim ID" value={q} onChange={e=>setQ(e.target.value)}/></label>
         <label className="inline">Sort by<select aria-label="Sort by" value={sort} onChange={e=>{setSort(e.target.value);goToPage(1);}}><option value="risk">Dollars at risk</option><option value="priority">Priority</option></select></label>
         <button className="primary" aria-expanded={more} onClick={()=>setMore(!more)}><Filter size={16} fill="currentColor"/>Filters{applied ? ` (${applied})` : ""}</button></div>}>
       {more&&
@@ -309,7 +295,7 @@ function Queue({group}:{group:Group}){
       <><div className="table-scroll" ref={table}><table><thead><tr><th scope="col">Case</th><th scope="col">Payer</th><th scope="col">Flag</th>{mixed&&<th scope="col">Status</th>}{group!=="closed"&&<th scope="col">Priority</th>}<th scope="col">Filing deadline</th><th scope="col" className="numeric">At risk</th></tr></thead>
       <tbody>{result.data.items.map(item=><tr key={item.case_id}><td><Link className="case-link" href={"/cases/"+item.case_id}>{item.case_id}</Link></td><td>{payers[item.payer]??item.payer}</td><td className="clip">{item.reasons.map(rulesFor).join(" · ")}</td>
         {mixed&&<td><span className={"badge "+(stageTone[item.stage]??"neutral")}>{item.stage_label}</span></td>}{group!=="closed"&&<td><span className={item.priority==="P0"?"badge amber":"badge neutral"}>{item.priority==="P0"?"Urgent":"Standard"}</span></td>}<td>{item.deadline}</td><td className="numeric"><strong>{dollars(item.risk_cents)}</strong></td></tr>)}</tbody></table></div>
-      {!result.data.items.length&&<p className="message">No cases here{applied?" match these filters":""}.</p>}
+      {!result.data.items.length&&<p className="message">{searching?"No cases match \u201c"+term+"\u201d.":"No cases here"+(applied?" match these filters":"")+"."}</p>}
       <div className="pager">
         <button disabled={result.data.page<=1||result.isFetching} onClick={()=>goToPage(result.data!.page-1)}><ArrowLeft size={14}/> Previous</button>
         <form onSubmit={e=>{
@@ -330,7 +316,7 @@ function Queue({group}:{group:Group}){
 }
 function rulesFor(rule:string){return rules[rule]??rule;}
 
-function CaseView({id,tab,role}:{id:string;tab?:string;role:Role}){
+function CaseView({id,tab}:{id:string;tab?:string}){
   const record=useQuery({queryKey:["case",id],queryFn:()=>api<Detail>("cases/"+id)});
   const claim=useQuery({queryKey:["claim",record.data?.claim_id],queryFn:()=>api<Claim>("claims/"+record.data?.claim_id),enabled:!!record.data});
   if(record.error||claim.error) return <ErrorText error={(record.error??claim.error)!}/>;
@@ -338,7 +324,7 @@ function CaseView({id,tab,role}:{id:string;tab?:string;role:Role}){
   const item=record.data, data=claim.data;
   return <>
     <CaseStatus item={item} id={id} context={item.claim_id+" · "+(payers[data.payer]??data.payer)}/>
-    {tab==="evidence"?<EvidenceTab claim={data}/>:tab==="verification"?<VerificationTab caseId={id}/>:tab==="approval"?<ApprovalTab role={role} caseId={id}/>:tab==="history"?<HistoryTab id={id}/>:
+    {tab==="evidence"?<EvidenceTab claim={data}/>:tab==="verification"?<VerificationTab caseId={id}/>:tab==="approval"?<ApprovalTab caseId={id}/>:tab==="history"?<HistoryTab id={id}/>:
     <div className="case-layout">
       <Panel title="Claim lines" action={<span>Service {data.dos}</span>}><div className="table-scroll"><table><thead><tr><th scope="col">CPT</th><th scope="col">Adjustment</th><th scope="col" className="numeric">Expected</th><th scope="col" className="numeric">Paid</th><th scope="col" className="numeric">Shortfall</th></tr></thead>
       <tbody>{data.lines.map(line=>{const expected=Math.max(0,line.rate*line.units-line.patient);return <tr key={line.id}><td><strong>{line.cpt}</strong><small>{line.id}</small></td><td>{line.carc?"CARC "+line.carc:"—"}</td><td className="numeric">{money(expected)}</td><td className="numeric">{line.paid===null?"Pending":money(line.paid)}</td><td className="numeric"><strong>{money(Math.max(0,expected-(line.paid??0)))}</strong></td></tr>;})}</tbody></table></div>
@@ -443,23 +429,23 @@ function VerificationTab({caseId}:{caseId:string}){
   </div>;
 }
 
-function ApprovalTab({role,caseId}:{role:Role;caseId:string}){
+function ApprovalTab({caseId}:{caseId:string}){
   const client=useQueryClient();
   const result=useQuery({queryKey:["case-review",caseId],queryFn:()=>api<{proposals:{id:string;payload:{investigation:unknown;plan:unknown};status:string;version:number;note:string;analyst:string|null}[];payer_decision:{payload:{outcome:string;recovered_cents:number}}|null}>("workspace/cases/"+caseId+"/review"),refetchInterval:3000});
-  const act=useMutation({mutationFn:(body:{action:string;actor:string;role:Role;note?:string;version?:number})=>api("workspace/cases/"+caseId+"/review",role,body),onSuccess:()=>{client.invalidateQueries({queryKey:["case-review",caseId]});client.invalidateQueries();}});
+  const act=useMutation({mutationFn:(body:{action:string;actor:string;role:Role;note?:string;version?:number})=>api("workspace/cases/"+caseId+"/review",body.role,body),onSuccess:()=>{client.invalidateQueries({queryKey:["case-review",caseId]});client.invalidateQueries();}});
   if(result.error) return <ErrorText error={result.error}/>;
   if(!result.data) return <p role="status">Loading approval…</p>;
   const decision=result.data.payer_decision;
   return <div className="dash single">
     {decision&&<div className={"status-banner "+(decision.payload.recovered_cents?"green":"neutral")} role="status"><div><strong>Simulated payer: {decision.payload.outcome.replaceAll("_"," ")}</strong><span>Recovered {money(decision.payload.recovered_cents)}</span></div></div>}
     {result.data.proposals.length===0&&<Panel title="No proposal to approve"><div className="inner"><p>A proposal appears here once the investigation has been independently verified.</p>
-      <button onClick={()=>act.mutate({action:"create",actor:role,role})}>Create review from verified investigation</button></div></Panel>}
+      <button onClick={()=>act.mutate({action:"create",actor:"analyst",role:"analyst"})}>Create review from verified investigation</button></div></Panel>}
     {result.data.proposals.map(p=><Panel key={p.id} title={p.id} action={<span className="badge blue">{states[p.status]??p.status.replaceAll("_"," ")}</span>}><div className="inner">
       {p.analyst==="auto-approval"?<p>Approved and submitted automatically. {p.note}</p>:
       <label className="review-note">Review note<input id={"note-"+p.id} defaultValue={p.note}/></label>}
-      {p.analyst!=="auto-approval"&&<div className="actions">{p.status==="pending"&&<><button className="primary" onClick={()=>act.mutate({action:"approve",actor:role,role,version:p.version})}>Approve</button><button onClick={()=>act.mutate({action:"edit",actor:role,role,version:p.version,note:(document.getElementById("note-"+p.id) as HTMLInputElement)?.value})}>Save editor note</button><button onClick={()=>act.mutate({action:"reject",actor:role,role,version:p.version,note:(document.getElementById("note-"+p.id) as HTMLInputElement)?.value})}>Reject</button></>}
-      {p.status==="needs_manager"&&role==="manager"&&<button className="primary" onClick={()=>act.mutate({action:"approve",actor:role,role,version:p.version})}>Manager approve</button>}<button disabled={p.status!=="approved"||act.isPending} onClick={()=>act.mutate({action:"submit",actor:role,role,version:p.version})}>Submit to simulated payer</button></div>}
-      {p.status==="needs_manager"&&role!=="manager"&&<p className="muted">Above $5,000: switch the demo reviewer to Manager for the second approval.</p>}
+      {p.analyst!=="auto-approval"&&<div className="actions">{p.status==="pending"&&<><button className="primary" onClick={()=>act.mutate({action:"approve",actor:"analyst",role:"analyst",version:p.version})}>Approve</button><button onClick={()=>act.mutate({action:"edit",actor:"analyst",role:"analyst",version:p.version,note:(document.getElementById("note-"+p.id) as HTMLInputElement)?.value})}>Save editor note</button><button onClick={()=>act.mutate({action:"reject",actor:"analyst",role:"analyst",version:p.version,note:(document.getElementById("note-"+p.id) as HTMLInputElement)?.value})}>Reject</button></>}
+      {p.status==="needs_manager"&&<button className="primary" onClick={()=>act.mutate({action:"approve",actor:"manager",role:"manager",version:p.version})}>Manager approve</button>}<button disabled={p.status!=="approved"||act.isPending} onClick={()=>act.mutate({action:"submit",actor:"analyst",role:"analyst",version:p.version})}>Submit to simulated payer</button></div>}
+      {p.status==="needs_manager"&&<p className="muted">Above $5,000: needs a second, manager approval.</p>}
       {act.error&&<ErrorText error={act.error as Error}/>}
       <details><summary>Proposal and evidence as submitted</summary><pre>{JSON.stringify(p.payload.plan,null,2)}</pre></details>
     </div></Panel>)}
@@ -574,29 +560,4 @@ function Learning(){
       {!result.data?.instructions.length&&<p>No instruction changes have been published. Agents are using their baseline instructions.</p>}</div></Panel>
     <Panel title="Benchmark decisions"><div className="rows">{result.data?.benchmarks.map(b=><a key={b.run_id}><span>{b.run_id}</span><span className={"badge "+(b.payload.accepted?"green":"red")}>{b.payload.accepted?"Accepted":"Rejected"}</span></a>)}
       {!result.data?.benchmarks.length&&<p>No benchmark runs have been recorded.</p>}</div></Panel></div>;
-}
-type Generation = {seed:number;requested:number;created:number;existing:number;flagged:number;case_id:string|null;status:string};
-function Demo({role}:{role:Role}){
-  const client=useQueryClient();
-  const [amount,setAmount]=useState(100);
-  const [seed,setSeed]=useState(42);
-  const mutation=useMutation({
-    mutationFn:(body:{count:number;seed:number})=>api<Generation>("workspace/generate",undefined,body),
-    onSuccess:async()=>{await client.invalidateQueries();},
-    onError:async()=>{await client.invalidateQueries();},
-  });
-  const busy=mutation.isPending;
-  return <Panel title="Generate synthetic claims"><form className="inner stack" onSubmit={e=>{e.preventDefault();mutation.mutate({count:amount,seed});}}>
-      <p>Save claims and supporting documents to the shared database, then screen them for discrepancies.</p>
-      <label>Number of claims<input type="number" min={1} max={500} required value={amount} disabled={busy} onChange={e=>setAmount(Number(e.target.value))}/></label>
-      <label>Dataset seed<input type="number" min={0} max={2147483647} required value={seed} disabled={busy} onChange={e=>setSeed(Number(e.target.value))}/></label>
-      <p className="muted">Seed 42 includes the authorization and underpayment demonstration case. Repeat the same seed to reuse the same claims, or choose another seed for a new dataset.</p>
-      <button className="primary" disabled={busy}>{busy?"Generating and screening…":"Generate claims"}</button>
-      {mutation.error&&<><ErrorText error={mutation.error}/><p>Some claims may already have been saved. Retry with the same seed and count to finish without duplicates.</p></>}
-      {mutation.data&&<div role="status"><p>{mutation.data.created} new claims saved · {mutation.data.existing} already present · {mutation.data.flagged} flagged cases.</p>
-        <p>Screening is complete. Flagged cases are queued for investigation; the agent worker processes them separately.</p>
-        <div className="actions"><Link className="button" href="/claims/progress">Open cases</Link>
-        {mutation.data.case_id&&<Link className="button primary" href={"/cases/"+mutation.data.case_id}>Open generated case</Link>}</div>
-      </div>}
-    </form></Panel>;
 }
