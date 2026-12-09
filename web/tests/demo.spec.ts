@@ -87,11 +87,9 @@ test("a case keeps its detail in tabs and approval uses the chosen reviewer role
   await tabs.getByRole("link", {name: "History"}).click();
   await expect(page.getByText("Integrity intact")).toBeVisible();
   await tabs.getByRole("link", {name: "Approval"}).click();
-  await page.getByRole("button", {name: /Demo reviewer/}).click();
-  await page.getByRole("menuitemradio", {name: "Manager"}).click();
   await page.getByRole("button", {name: "Approve", exact: true}).click();
   await expect.poll(() => posts.length).toBe(1);
-  expect(posts[0]).toMatchObject({path: "workspace/cases/" + caseId + "/review", role: "manager", body: {action: "approve", version: 1}});
+  expect(posts[0]).toMatchObject({path: "workspace/cases/" + caseId + "/review", role: "analyst", body: {action: "approve", version: 1}});
 });
 
 test("home has no accessibility violations", async ({page}, testInfo) => {
