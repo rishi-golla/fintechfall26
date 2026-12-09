@@ -1,0 +1,91 @@
+"   408"
+  s_3f724f15f7c577::t_0271102add7e17 1
+.env.example
+  s_3f724f15f7c577::t_486f29da68887e 13-14,21-22
+AGENTS.md
+  s_3f724f15f7c577::t_c59293fc33db53 9,15
+agents/learning/instructions.md
+  s_3f724f15f7c577::t_79239fd9a1e839 1,5-6
+app/api/tools.py
+  s_3f724f15f7c577::t_14f2de46919394 340-342,361
+app/api/verification.py
+  s_3f724f15f7c577::t_a6ca85662e7c1d 8,15,17,21,134-139,175,192-194,201,206-212,235,237-241,268-282,285-288
+app/api/workspace.py
+  s_3f724f15f7c577::t_fda50ad67d8e88 27-30,33-34,55,107-109,114-115,202-203,207-208,230,238,240,247-248,252,255-256,260,301,352-374,398-401
+app/auto_approval.py
+  s_3f724f15f7c577::t_8025d29c40a112 1,3-4,15-16,18,22
+app/claims/world.py
+  s_3f724f15f7c577::t_2d335dbb673935 48-49
+app/demo_evaluation.py
+  s_3f724f15f7c577::t_398aae41e8dbb1 15
+app/demo_worker.py
+  s_3f724f15f7c577::t_4799579e33311b 13,20-23,26-27,40,48-49,55-56,80-83,92,108-109
+app/learning.py
+  s_3f724f15f7c577::t_216dae90cdcbb8 1-77
+app/models/claims.py
+  s_3f724f15f7c577::t_4727d6cb67cf67 14,62
+common/envelope.py
+  s_3f724f15f7c577::t_8f13690121782c 125
+common/lessons.py
+  s_3f724f15f7c577::t_c12f043ffa6654 1-86
+common/model_review.py
+  s_3f724f15f7c577::t_5431124b73087a 5,26-28,32-43,88,98-99,101,103-105,107
+common/review_agents.py
+  s_3f724f15f7c577::t_fd5216bf905c6f 13,66-68,74-75
+common/review_client.py
+  s_3f724f15f7c577::t_8fe84e36c19d57 17,19,28
+common/runtime.py
+  s_3f724f15f7c577::t_cb39aa50f947e7 50,306-307,310-311
+common/server.py
+  s_3f724f15f7c577::t_503f76e98e77d3 35,46-47
+compose.yaml
+  s_3f724f15f7c577::t_ebfba9d0cff4b0 26,33-34,68,73-74
+db/migrations/versions/0006_case_created_at.py
+  s_3f724f15f7c577::t_3173ab21c92375 1-15
+db/migrations/versions/0007_lessons.py
+  s_3f724f15f7c577::t_da8fa82ece36a4 1-24
+router/main.py
+  s_3f724f15f7c577::t_94df47d364df37 111-113,122,125-130,141,148-149
+run.txt
+  s_3f724f15f7c577::t_480d1588202a20 4,21
+sim/extended.py
+  s_3f724f15f7c577::t_b4ea5d89c4801e 14
+tests/test_auto_approval.py
+  s_3f724f15f7c577::t_3b4596c2f9b8eb 1-2,7-8,11-13,16-20,23-30
+tests/test_model_review.py
+  s_3f724f15f7c577::t_c98d80dcb1b508 47
+web/app/api/[...path]/route.ts
+  s_3f724f15f7c577::t_1afc4f7fbe0d5c 4,13,22,30
+web/app/claim-forms/ClaimFormViewer.tsx
+  s_3f724f15f7c577::t_02f4061cfdefd4 3-5,8-17
+web/app/claim-forms/dispute.ts
+  s_3f724f15f7c577::t_b1120285c5251c 1-50
+web/app/claim-forms/remittance.ts
+  s_3f724f15f7c577::t_f2fb68cb7e7faa 1-88
+web/app/claim-forms/templates.ts
+  s_3f724f15f7c577::t_51122298e0fbf3 95-99
+web/app/page.tsx
+  s_3f724f15f7c577::t_edd6c38da6f74a 8,26,31,51
+web/app/styles.css
+  s_3f724f15f7c577::t_896e75c21e7ec8 58-59
+web/app/workspace.tsx
+  s_3f724f15f7c577::t_1350b7c0921f03 9-11,22,24-26,32,34,47-48,58,60,62-63,66,68,82,86,88,100,134,136-137,155,159-160,162,188-191,196-197,211,226-228,236-239,241-242,244,251,262-264,270,273,290,293,295,325,332,337-342,344-349,356,359-360,362,364,380,396-402,404-408,410-419,436,438,454,461,487,493-494,501-506,509-510,514-515,517-519,531,533,535-557,559-560
+web/tests/demo.spec.ts
+  s_3f724f15f7c577::t_28fe5f97b8e4c8 8-9,12-14,18-19,21-22,26-32,35,37,39,41-42,46,50,55,62,64,66-68,70-71,76-77,81,83-86,88-90,94-95,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "517eaa59c801a2507306f9aced8750b037d50661",
+  "prompts": {},
+  "sessions": {
+    "s_3f724f15f7c577": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_3f724f15f7c577",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
