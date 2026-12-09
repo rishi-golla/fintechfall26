@@ -1,0 +1,19 @@
+web/app/workspace.tsx
+  s_58a541f49c50b3::t_eaec38793cd58e 229,244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9ca01a3ded5bd8ab753832f35f5c67c2e8f319a9",
+  "prompts": {},
+  "sessions": {
+    "s_58a541f49c50b3": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_58a541f49c50b3",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
