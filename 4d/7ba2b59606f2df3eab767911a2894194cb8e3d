@@ -1,0 +1,21 @@
+web/app/landing.css
+  s_6074c2b504e2bf::t_7fc1b6747fec0d 11,63
+web/app/page.tsx
+  s_6074c2b504e2bf::t_0dba6c4edd5d09 15,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d7ba2b59606f2df3eab767911a2894194cb8e3d",
+  "prompts": {},
+  "sessions": {
+    "s_6074c2b504e2bf": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_6074c2b504e2bf",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
