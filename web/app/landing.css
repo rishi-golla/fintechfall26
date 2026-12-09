@@ -8,7 +8,7 @@
 }
 .landing-header { min-height: 104px; }
 .landing-header nav { display: flex; align-items: center; gap: clamp(16px, 3vw, 34px); }
-.landing-brand { font: 600 26px/1 var(--display); letter-spacing: -.06em; }
+.landing-brand img { height: 44px; width: auto; display: block; }
 .landing-brand:hover { text-decoration: none; }
 .landing-workflow { font-size: 14px; font-weight: 500; }
 .landing-nav-cta, .landing-cta {
@@ -60,7 +60,7 @@
 .landing-steps span { color: var(--muted); font-size: 16px; letter-spacing: .04em; }
 .landing-steps h3 { margin: 18px 0 8px; font: 500 20px/1.25 var(--display); }
 .landing-footer { min-height: 72px; }
-.landing-footer span { font: 600 18px var(--display); letter-spacing: -.05em; }
+.landing-footmark { height: 20px; width: auto; display: block; }
 @media (max-width: 760px) {
   .landing-hero { grid-template-columns: 1fr; gap: 30px; }
   .landing-case { justify-self: start; }

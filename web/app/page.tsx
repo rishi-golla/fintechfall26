@@ -12,7 +12,7 @@ export default function LandingPage() {
   return (
     <div className="landing">
       <header className="landing-header">
-        <Link href="/" className="landing-brand">ClaimForge</Link>
+        <Link href="/" className="landing-brand"><img src="/claimforge.png" alt="ClaimForge"/></Link>
         <nav aria-label="Site navigation">
           <a className="landing-workflow" href="#workflow">How it works</a>
           <Link className="landing-nav-cta" href="/platform">Open platform <ArrowUpRight size={16} /></Link>
@@ -48,7 +48,7 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <footer className="landing-footer"><span>ClaimForge</span><p>Demo workspace with synthetic claims.</p></footer>
+      <footer className="landing-footer"><img className="landing-footmark" src="/claimforge.png" alt="ClaimForge"/><p>Demo workspace with synthetic claims.</p></footer>
     </div>
   );
 }
