@@ -1,0 +1,19 @@
+app/api/workspace.py
+  s_a4b2e3d5991333::t_56da86ba0c494a 56-57,62-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "26ccfcec66870cdfbf5ffcaba317b269179e5bf6",
+  "prompts": {},
+  "sessions": {
+    "s_a4b2e3d5991333": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_a4b2e3d5991333",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
