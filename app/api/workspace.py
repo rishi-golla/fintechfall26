@@ -53,11 +53,17 @@ async def cases(session: Session, payer: str = '', priority: str = '', cursor: s
                 page: int | None = Query(None, ge=1),
                 sort: str = Query('priority', pattern='^(priority|risk)$'), limit: int = Query(25, ge=1, le=200),
                 cpt: str = '', carc: str = '', reason: str = '', routing: str = '', stage: str = '',
-                min_cents: int | None = None, max_cents: int | None = None, due_by: date | None = None):
+                min_cents: int | None = None, max_cents: int | None = None, due_by: date | None = None,
+                q: str = ''):
     query = select(Case, Claim, ScreenResult, RoutingOutbox).join(Claim, Claim.id == Case.claim_id).join(
         ScreenResult, ScreenResult.claim_id == Claim.id).outerjoin(RoutingOutbox, RoutingOutbox.case_id == Case.id)
     if payer:
         query = query.where(Claim.payer_id == payer)
+    if q.strip():
+        # Free-text search over the visible identifiers.
+        term = q.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        query = query.where(or_(Case.id.ilike(f'%{term}%', escape='\\'),
+                                Claim.id.ilike(f'%{term}%', escape='\\')))
     if priority:
         if priority not in {'P0', 'P1'}:
             raise HTTPException(422, 'Unknown priority')
