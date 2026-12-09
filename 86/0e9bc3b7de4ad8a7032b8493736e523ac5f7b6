@@ -1,0 +1,19 @@
+web/tests/demo.spec.ts
+  s_8a7d7f55ef87dc::t_fb2cf74151e00d 92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "860e9bc3b7de4ad8a7032b8493736e523ac5f7b6",
+  "prompts": {},
+  "sessions": {
+    "s_8a7d7f55ef87dc": {
+      "agent_id": {
+        "tool": "devin",
+        "id": "s_8a7d7f55ef87dc",
+        "model": "unknown"
+      },
+      "human_author": "rishi-golla <rishigolla.123@gmail.com>"
+    }
+  }
+}
