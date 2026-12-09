@@ -226,6 +226,7 @@ function Performance(){
   const stopped=[{label:"Failed verification",cases:overview.data?.stages.rejected??0},{label:"Could not be verified",cases:overview.data?.stages.blocked??0}].filter(r=>r.cases);
   const routed=more.automatic+stopped.reduce((n,r)=>n+r.cases,0), share=routed?more.automatic/routed:0;
   const steps=[["Owed to the lab",b.expected_recovery_cents,""],["Found by the agents",b.identified_cents,""],["Paid by the payer",b.recovered_cents,"green"]] as const;
+  const top=Math.max(1,...steps.map(s=>s[1]));
   return <div className="fill spread">
     <div className="tiles three" ref={dots}>
       <Panel className="answer"><span>Does it catch the problems?</span><p className="say">Caught <b>{count(b.detected_claims)} of {count(b.planted_claims)}</b> real payment problems.</p><Units share={b.recall??0}/></Panel>
@@ -240,7 +241,7 @@ function Performance(){
         <div className="why">{stopped.map(r=><div key={r.label}>{r.label}<i><u style={{width:r.cases/Math.max(1,...stopped.map(x=>x.cases))*100+"%"}}/></i><b>{count(r.cases)}</b></div>)}
           {!stopped.length&&<p>Nothing has been held back.</p>}</div></Panel>
       <Panel className="answer"><span>Does the money add up?</span><h2>From owed to paid</h2>
-        <div className="steps">{steps.map(([label,cents,tone])=><div key={label} className={tone}>{label}<b>{dollars(cents)}</b><i style={{width:cents/Math.max(1,b.expected_recovery_cents)*100+"%"}}/></div>)}</div>
+        <div className="steps">{steps.map(([label,cents,tone])=><div key={label} className={tone}>{label}<b>{dollars(cents)}</b><i style={{width:cents/top*100+"%"}}/></div>)}</div>
         <p className="muted">Paid only counts cases that passed every check and were submitted.</p></Panel>
     </div>
   </div>;
